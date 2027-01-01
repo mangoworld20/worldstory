@@ -1643,34 +1643,33 @@
       }
     }
     }
-    // 2027 Real-World Population Estimates (millions, scaled smoothly to simulation pop!)
+    // Official UN World Population Prospects 2024 (2026-2027 projections, millions)
     var REAL_POP_2027 = {
-      "인도": 1470, "중국": 1402, "미국": 345, "인도네시아": 286, "파키스탄": 255, "나이지리아": 238,
-      "브라질": 213, "방글라데시": 176, "러시아": 143, "에티오피아": 135, "멕시코": 132, "일본": 123,
-      "이집트": 118, "필리핀": 117, "콩고": 112, "베트남": 102, "이란": 92, "튀르키예": 88, "독일": 84,
-      "태국": 72, "영국": 69, "탄자니아": 69, "프랑스": 67, "남아프리카공화국": 64, "이탈리아": 59,
-      "케냐": 57, "미얀마": 55, "콜롬비아": 53, "대한민국": 51.7, "우간다": 51, "수단": 50,
-      "스페인": 49, "알제리": 47, "이라크": 46, "아르헨티나": 46, "아프가니스탄": 44, "폴란드": 38,
-      "캐나다": 41, "우크라이나": 37, "모로코": 38, "우즈베키스탄": 37, "사우디아라비아": 37,
-      "페루": 35, "말레이시아": 35, "앙골라": 38, "모잠비크": 35, "가나": 35, "예멘": 41,
-      "네팔": 30, "베네수엘라": 28, "마다가스카르": 32, "호주": 27, "북한": 26, "대만": 23.5,
-      "스리랑카": 22, "카자흐스탄": 20, "루마니아": 19, "칠레": 20, "네덜란드": 18, "시리아": 25,
-      "세네갈": 19, "과테말라": 19, "에콰도르": 18, "캄보디아": 17, "소말리아": 19, "짐바브웨": 17,
-      "코트디부아르": 32, "카메룬": 29, "볼리비아": 12.6, "튀니지": 12.5, "벨기에": 11.8, "쿠바": 11,
-      "체코": 10.9, "요르단": 11.5, "포르투갈": 10.6, "스웨덴": 10.6, "그리스": 10.3, "UAE": 10.2,
-      "아제르바이잔": 10.4, "헝가리": 9.5, "오스트리아": 9.2, "벨라루스": 9.1, "이스라엘": 10.0,
-      "스위스": 9.0, "라오스": 7.8, "불가리아": 6.4, "세르비아": 6.6, "파라과이": 6.9, "리비아": 7.4,
-      "싱가포르": 6.1, "덴마크": 6.0, "핀란드": 5.6, "노르웨이": 5.6, "뉴질랜드": 5.3, "아일랜드": 5.3,
-      "오만": 5.2, "파나마": 4.5, "크로아티아": 3.8, "조지아": 3.7, "몽골": 3.5, "우루과이": 3.4,
-      "보츠와나": 2.6, "나미비아": 3.0, "에스토니아": 1.37, "라트비아": 1.86, "리투아니아": 2.86,
-      "아이슬란드": 0.40, "파푸아뉴기니": 10.5
+      "인도": 1489.2, "중국": 1409.7, "미국": 350.7, "인도네시아": 290.0, "파키스탄": 263.5, "나이지리아": 247.4,
+      "브라질": 214.3, "방글라데시": 179.9, "러시아": 143.0, "에티오피아": 142.4, "멕시코": 134.0, "이집트": 121.8,
+      "일본": 121.7, "콩고": 120.1, "필리핀": 118.7, "베트남": 102.7, "이란": 93.8, "튀르키예": 88.2, "독일": 83.4,
+      "탄자니아": 74.6, "태국": 71.5, "영국": 70.3, "프랑스": 66.8, "남아프리카공화국": 65.9, "케냐": 59.2,
+      "이탈리아": 58.7, "미얀마": 55.6, "수단": 54.7, "콜롬비아": 54.4, "우간다": 54.1, "대한민국": 51.5,
+      "알제리": 48.0, "이라크": 48.0, "스페인": 47.9, "아르헨티나": 46.0, "아프가니스탄": 45.0, "예멘": 41.9,
+      "캐나다": 41.2, "앙골라": 39.5, "모로코": 38.6, "폴란드": 38.2, "우즈베키스탄": 37.7, "우크라이나": 37.5,
+      "사우디아라비아": 37.2, "말레이시아": 36.4, "모잠비크": 35.8, "가나": 35.4, "페루": 35.0, "마다가스카르": 32.8,
+      "코트디부아르": 32.7, "네팔": 29.6, "카메룬": 29.8, "베네수엘라": 28.5, "호주": 27.1, "북한": 26.7,
+      "시리아": 25.5, "스리랑카": 23.3, "대만": 23.0, "카자흐스탄": 21.1, "칠레": 20.0, "소말리아": 19.6,
+      "세네갈": 19.2, "과테말라": 19.0, "루마니아": 18.8, "에콰도르": 18.4, "네덜란드": 18.4, "캄보디아": 18.1,
+      "짐바브웨": 17.2, "볼리비아": 12.7, "튀니지": 12.5, "벨기에": 11.8, "요르단": 11.6, "쿠바": 11.0,
+      "체코": 10.9, "스웨덴": 10.7, "포르투갈": 10.6, "파푸아뉴기니": 10.6, "아제르바이잔": 10.4, "그리스": 10.3,
+      "UAE": 10.2, "이스라엘": 10.0, "헝가리": 9.5, "오스트리아": 9.2, "벨라루스": 9.1, "스위스": 9.0,
+      "라오스": 8.0, "리비아": 7.5, "파라과이": 7.0, "세르비아": 6.6, "불가리아": 6.4, "싱가포르": 6.1,
+      "덴마크": 6.0, "핀란드": 5.6, "노르웨이": 5.6, "뉴질랜드": 5.3, "아일랜드": 5.3, "오만": 5.3,
+      "파나마": 4.6, "크로아티아": 3.8, "조지아": 3.8, "몽골": 3.6, "우루과이": 3.4, "나미비아": 3.1,
+      "리투아니아": 2.9, "보츠와나": 2.6, "라트비아": 1.9, "에스토니아": 1.4, "아이슬란드": 0.4
     };
     for (var cIdx = 0; cIdx < alive.length; cIdx++) {
       var cv2 = alive[cIdx];
       cv2.tiles = Math.max(1, tileCnt[cv2.id] || 0);
       var realM = REAL_POP_2027[cv2.name];
-      // 1 sim pop unit scales nicely so fmtHistPop() displays realistic modern population sizes!
-      cv2.pop = realM ? Math.max(20, Math.round(realM * 12)) : Math.max(60, Math.round(cv2.tiles * 0.45));
+      // Exact scale in AD 2027 modern mode: 1 sim pop unit = 100,000 people (10만명)
+      cv2.pop = realM ? Math.max(2, Math.round(realM * 10)) : Math.max(10, Math.round(cv2.tiles * 0.08));
       cv2.food = Math.round(Math.max(100, cv2.pop * 0.65));
       // Initialize real nuclear arsenal for modern states!
       if (cv2.era >= 5) initNukes(cv2);
@@ -1693,6 +1692,7 @@
   }
 
   var pendingModernArgs = null;
+  var modernRealPopMode = false;
   function startModernMode(diffKey, chosenName) {
     if (!maskData) { pendingModernArgs = { diffKey: diffKey, chosenName: chosenName }; return; }
     storyDiff = diffKey || "normal";
@@ -1700,6 +1700,7 @@
     resetWorld("earth");
     worldMode = "story";
     noDoomMode = true;
+    modernRealPopMode = true;
     modernEndDone = false;
     speed = 1; spIdx = 0; document.getElementById("speedBtn").textContent = "고정";
     year = 2027;
@@ -1885,6 +1886,7 @@
     year = -10000; globalEra = 0; selectedCivId = -1; nextCivId = 1;
     storyCivId = -1; storyTargetId = -1; pendingCmd = null; storyEnded = false; storyCP = 0; doomsdayDone = false;
     noDoomMode = (mode === "endless");
+    modernRealPopMode = false;
     if (noDoomMode) { worldMode = "earth"; speed = 1; spIdx = 0; document.getElementById("speedBtn").textContent = "고정"; }
     else { document.getElementById("speedBtn").textContent = speeds[spIdx] + "×"; }
     paused = false; document.getElementById("pauseBtn").textContent = "⏸";
@@ -4745,6 +4747,7 @@
   document.getElementById("modeModal").addEventListener("click", function (e) { if (e.target === this) this.classList.remove("show"); });
 
   function getHistPopScale() {
+    if (modernRealPopMode) return 100000;
     if (year < -5000) return 2200;
     if (year < -500) return 2200 + ((year + 5000) / 4500) * 18000;
     if (year < 500) return 20200 + ((year + 500) / 1000) * 45000;
