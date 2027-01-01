@@ -1749,7 +1749,7 @@
         var lon = (x / GW) * 360 - 180;
         var k = y * GW + x;
         owner[k] = -1; fireTile[k] = 0;
-        var warp = fbm3(lon * 0.055, lat * 0.055, 19.3) * 11.5;
+        var warp = fbm2(lon * 0.055 + 19.3, lat * 0.055 - 19.3) * 11.5;
         var laurasia = ellipseScore(lon, lat, -18, 34, 86, 36, warp * 0.7);
         var asiaE = ellipseScore(lon, lat, 46, 38, 48, 22, warp * 0.65);
         var gondwana = ellipseScore(lon, lat, -10, -28, 72, 34, warp * 0.72);
@@ -1769,7 +1769,7 @@
         if (mtn > 0.52) { setTerrainPixel(k, T_MTN); continue; }
         // Far north / Gondwana Antarctica (Mesozoic warm-cool temperate forests — NOT thick modern ice cap!)
         if (lat < -64 + warp * 0.35 || lat > 68 + warp * 0.35) {
-          setTerrainPixel(k, ((fbm3(lon * 0.12, lat * 0.12, 4.1) > 0.38) ? T_SNOW : T_FOREST));
+          setTerrainPixel(k, ((fbm2(lon * 0.12 + 4.1, lat * 0.12 - 4.1) > 0.38) ? T_SNOW : T_FOREST));
           continue;
         }
         // Harsh continental Central Pangaea Desert (deep dry interior far from Panthalassa/Tethys moisture)
@@ -1785,7 +1785,7 @@
           setTerrainPixel(k, T_JUNGLE);
           continue;
         }
-        var moisture = fbm3(lon * 0.085, lat * 0.085, 7.7);
+        var moisture = fbm2(lon * 0.085 + 7.7, lat * 0.085 - 7.7);
         setTerrainPixel(k, moisture > 0.06 ? T_FOREST : T_GRASS);
       }
     }
@@ -1872,35 +1872,28 @@
     worldMode = "earth"; noDoomMode = true;
     civs = []; units = []; animals = []; cities = []; movers = []; effects = [];
     buildPangaeaTerrain();
-    // Place glowing Time Machine portal on warm Tethys coast + spawn Time-Traveling Scientist!
-    var pPt = lonLatToTile(14, 10);
-    dinoPortalX = pPt.x; dinoPortalY = pPt.y;
-    for (var pr = 0; pr < 24; pr++) {
-      var txp = dinoPortalX + Math.round((Math.random() - 0.5) * pr * 2);
-      var typ = dinoPortalY + Math.round((Math.random() - 0.5) * pr * 2);
-      if (inBounds(txp, typ) && isWalkable(terrain[idx(txp, typ)])) { dinoPortalX = txp; dinoPortalY = typ; break; }
-    }
-    units.push({ x: dinoPortalX, y: dinoPortalY, vx: 0.4, vy: 0, hp: 180, maxHp: 180, civId: -1, kind: "scientist", step: 0, age: 35, maxAge: 9999, name: "타임머신 과학자" });
-    // Spawn all 100 real prehistoric species in their matching Pangaea habitats (land / polar Antarctica / sky / sea)!
+    // Spawn all 100 real prehistoric species (x2 = 200 creatures across Pangaea, polar Antarctica, sky & sea! No scientist.)
     for (var si = 0; si < DINO_SPECIES_100.length; si++) {
       var s = DINO_SPECIES_100[si];
       var hab = s[4];
-      var placed = false;
-      for (var tries = 0; tries < 90; tries++) {
-        var rx = Math.floor(Math.random() * GW);
-        var ry = hab === "polar" ? Math.floor(GH * (0.76 + Math.random() * 0.16)) : Math.floor(GH * (0.14 + Math.random() * 0.72));
-        var t = terrain[idx(rx, ry)];
-        var ok = (hab === "sky") || (hab === "sea" ? (t === T_DEEP || t === T_WATER) : (hab === "polar" ? isWalkable(t) : isWalkable(t)));
-        if (ok) {
-          animals.push({ kind: s[1], species: s[0], tint: s[2], pred: s[3], hab: hab, scale: s[5], x: rx + 0.5, y: ry + 0.5, vx: 1, vy: 0, hp: s[3] ? 110 : 75, maxHp: s[3] ? 110 : 75, step: Math.random() * 6, changeT: 0.5 + Math.random() * 2 });
-          placed = true; break;
+      for (var cp = 0; cp < 2; cp++) {
+        var placed = false;
+        for (var tries = 0; tries < 90; tries++) {
+          var rx = Math.floor(Math.random() * GW);
+          var ry = hab === "polar" ? Math.floor(GH * (0.76 + Math.random() * 0.16)) : Math.floor(GH * (0.14 + Math.random() * 0.72));
+          var t = terrain[idx(rx, ry)];
+          var ok = (hab === "sky") || (hab === "sea" ? (t === T_DEEP || t === T_WATER) : isWalkable(t));
+          if (ok) {
+            animals.push({ kind: s[1], species: s[0], tint: s[2], pred: s[3], hab: hab, scale: s[5], x: rx + 0.5, y: ry + 0.5, vx: (Math.random() < 0.5 ? -1 : 1), vy: 0, hp: s[3] ? 110 : 75, maxHp: s[3] ? 110 : 75, step: Math.random() * 6, changeT: 0.5 + Math.random() * 2 });
+            placed = true; break;
+          }
         }
+        if (!placed) animals.push({ kind: s[1], species: s[0], tint: s[2], pred: s[3], hab: hab, scale: s[5], x: GW * 0.45 + (Math.random() - 0.5) * 140, y: GH * 0.5 + (Math.random() - 0.5) * 100, vx: 1, vy: 0, hp: 80, maxHp: 80, step: 0, changeT: 1 });
       }
-      if (!placed) animals.push({ kind: s[1], species: s[0], tint: s[2], pred: s[3], hab: hab, scale: s[5], x: dinoPortalX + (Math.random() - 0.5) * 40, y: dinoPortalY + (Math.random() - 0.5) * 30, vx: 1, vy: 0, hp: 80, maxHp: 80, step: 0, changeT: 1 });
     }
-    camX = GW * 0.48; camY = GH * 0.5; zoom = 1.15;
+    camX = GW * 0.48; camY = GH * 0.52; zoom = 1.05;
     updateEraStrip(); updateHud(); updateStoryHud(); updateDinoHud();
-    showToast("🦖 공룡시대 판게아 도착! 고생물 100종 · 타임머신 과학자 생존 개시!");
+    showToast("🦖 공룡시대 판게아 시작! 고생물 100종(200마리) 생태계!");
   }
   var pendingModernArgs = null;
   var modernRealPopMode = false;
@@ -3941,20 +3934,6 @@
       ctx.beginPath(); ctx.moveTo(fx, fy - fs * (1.0 + fl * 0.22)); ctx.lineTo(fx - fs * 0.44, fy + fs * 0.28); ctx.lineTo(fx + fs * 0.44, fy + fs * 0.28); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#FEF08A";
       ctx.beginPath(); ctx.moveTo(fx, fy - fs * (0.58 + fl * 0.14)); ctx.lineTo(fx - fs * 0.22, fy + fs * 0.18); ctx.lineTo(fx + fs * 0.22, fy + fs * 0.18); ctx.closePath(); ctx.fill();
-    }
-
-    // Glowing blue Time Machine portal in Pangaea Dinosaur mode!
-    if (dinoMode) {
-      var ppx = ox + dinoPortalX * ts, ppy = oy + dinoPortalY * ts;
-      var pr = Math.max(8, Math.min(38, ts * 2.2));
-      var gradP = ctx.createRadialGradient(ppx, ppy, pr * 0.1, ppx, ppy, pr);
-      gradP.addColorStop(0, "rgba(186,230,253,0.95)");
-      gradP.addColorStop(0.5, "rgba(56,189,248,0.62)");
-      gradP.addColorStop(1, "rgba(14,165,233,0)");
-      ctx.fillStyle = gradP;
-      ctx.beginPath(); ctx.arc(ppx, ppy, pr, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#E0F2FE"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(ppx, ppy, pr * 0.52, 0, Math.PI * 2); ctx.stroke();
     }
 
     // Wild Animals & Dinosaurs (full pixel sprites!)
