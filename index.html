@@ -3511,6 +3511,11 @@
   function render() {
     var vw = viewW(), vh = viewH();
     ctx.fillStyle = "#0B2F52"; ctx.fillRect(0, 0, vw, vh);
+    if (!mapReady && previewImg.complete && previewImg.naturalWidth > 0) {
+      var pts0 = getBaseTileSize() * zoom;
+      ctx.drawImage(previewImg, vw / 2 - camX * pts0, vh / 2 - camY * pts0, GW * pts0, GH * pts0);
+      return;
+    }
     if (tDirty) {
       tCtx.putImageData(tImg, 0, 0, dMinX, dMinY, dMaxX - dMinX + 1, dMaxY - dMinY + 1);
       tDirty = false;
@@ -4937,6 +4942,9 @@
   document.getElementById("modDiffNormal").addEventListener("click", function () { document.getElementById("modernModal").classList.remove("show"); startModernMode("normal", modernChosenName); });
   document.getElementById("modDiffHard").addEventListener("click", function () { document.getElementById("modernModal").classList.remove("show"); startModernMode("hard", modernChosenName); });
 
+  var mapReady = false;
+  var previewImg = new Image();
+  previewImg.src = "world_preview.jpg";
   var maskImg = new Image();
   maskImg.onload = function () {
     var mc = document.createElement("canvas");
@@ -4955,6 +4963,7 @@
     } else {
       resetWorld();
     }
+    mapReady = true;
   };
   maskImg.src = window.WORLD_MASK_B64 || "world_countries.png";
   var lastTime = performance.now();
