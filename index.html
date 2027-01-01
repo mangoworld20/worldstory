@@ -207,9 +207,11 @@
     padding: 8px 10px; border-radius: 11px; background: rgba(255,255,255,0.05); margin-bottom: 6px; font-size: 12px;
   }
   .btn-close {
-    appearance: none; border: none; background: rgba(255,255,255,0.1); color: #fff;
-    width: 32px; height: 32px; border-radius: 10px; font-size: 16px; cursor: pointer;
+    appearance: none; border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.14); color: #fff;
+    width: 32px; height: 32px; border-radius: 10px; font-size: 18px; font-weight: 800; line-height: 1; cursor: pointer;
+    flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
   }
+  .btn-close:active { background: rgba(248,113,113,0.45); border-color: #FCA5A5; }
   .modal-actions { display: flex; gap: 8px; margin-top: 12px; }
   .act-btn {
     flex: 1; appearance: none; border: 1px solid var(--glass-border);
@@ -309,6 +311,7 @@
     <span id="nName">문명</span>
     <button id="nSplitBtn" title="나라 분열" style="margin-left:auto;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.16);color:#FDE68A;font-size:10px;font-weight:700;border-radius:7px;padding:3px 7px;cursor:pointer;">✂️ 분열</button>
     <button id="nRenameBtn" title="이름 바꾸기" style="border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.08);color:#F8FAFC;font-size:10px;font-weight:700;border-radius:7px;padding:3px 7px;cursor:pointer;">이름 변경</button>
+    <button id="nCloseBtn" title="닫기" style="border:1px solid rgba(255,255,255,0.26);background:rgba(255,255,255,0.12);color:#fff;font-size:14px;font-weight:800;line-height:1;width:24px;height:24px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">×</button>
   </div>
   <div class="nation-meta" id="nMeta"></div>
   <div class="tech-bar"><div class="tech-fill" id="nTech"></div></div>
@@ -4410,28 +4413,58 @@
       showToast("⚡ 주변 생명체 속도 2배!"); return;
     }
     if (tool === "war" || tool === "ally") {
-      var tc = null, bd = 1600;
-      for (var i = 0; i < civs.length; i++) {
-        if (!civs[i].alive) continue;
-        var d = (civs[i].capX - tx) * (civs[i].capX - tx) + (civs[i].capY - ty) * (civs[i].capY - ty);
-        if (d < bd) { bd = d; tc = civs[i]; }
+      // Find clicked nation by exact territory tile first, else nearest alive capital within 140px
+      var tc = null;
+      var ow = owner[idx(tx, ty)];
+      if (ow > 0) {
+        var oc = getCivById(ow);
+        if (oc && oc.alive) tc = oc;
       }
-      if (!tc) return;
-      var near = null, nd = 1e9;
-      for (var i = 0; i < civs.length; i++) {
-        var o = civs[i]; if (!o.alive || o.id === tc.id) continue;
-        var dd = (o.capX - tc.capX) * (o.capX - tc.capX) + (o.capY - tc.capY) * (o.capY - tc.capY);
-        if (dd < nd) { nd = dd; near = o; }
+      if (!tc) {
+        var bd = 19600;
+        for (var i = 0; i < civs.length; i++) {
+          if (!civs[i].alive) continue;
+          var d = (civs[i].capX - tx) * (civs[i].capX - tx) + (civs[i].capY - ty) * (civs[i].capY - ty);
+          if (d < bd) { bd = d; tc = civs[i]; }
+        }
       }
-      if (!near) return;
+      if (!tc) { showToast(tool === "war" ? "⚔️ 전쟁할 나라 땅을 눌러 주세요!" : "🤝 연합할 나라 땅을 눌러 주세요!"); return; }
       if (tool === "war") {
-        delete tc.allyWith[near.id]; delete near.allyWith[tc.id];
-        tc.warWith[near.id] = true; near.warWith[tc.id] = true;
-        showToast("⚔️ " + tc.name + " vs " + near.name + " 전쟁!");
+        if (warPickId === -1) {
+          warPickId = tc.id; selectedCivId = tc.id; updateHud();
+          pushFx({ type: "ring", x: tx, y: ty, color: "#EF4444", rad: 18, life: 0.9 });
+          showToast("⚔️ " + tc.name + " 선택! 이제 싸울 상대 나라를 눌러 주세요!");
+          return;
+        }
+        var firstW = getCivById(warPickId);
+        warPickId = -1;
+        if (!firstW || !firstW.alive || firstW.id === tc.id) {
+          showToast("⚔️ 선택 취소됨 · 다른 나라를 골라 주세요!");
+          return;
+        }
+        delete firstW.allyWith[tc.id]; delete tc.allyWith[firstW.id];
+        firstW.warWith[tc.id] = true; tc.warWith[firstW.id] = true;
+        pushFx({ type: "ring", x: firstW.capX, y: firstW.capY, color: "#EF4444", rad: 22, life: 1.1 });
+        pushFx({ type: "ring", x: tc.capX, y: tc.capY, color: "#EF4444", rad: 22, life: 1.1 });
+        showToast("⚔️ " + firstW.name + " vs " + tc.name + " 전쟁 발발!");
       } else {
-        delete tc.warWith[near.id]; delete near.warWith[tc.id];
-        tc.allyWith[near.id] = true; near.allyWith[tc.id] = true;
-        showToast("🤝 " + tc.name + " · " + near.name + " 연합!");
+        if (allyPickId === -1) {
+          allyPickId = tc.id; selectedCivId = tc.id; updateHud();
+          pushFx({ type: "ring", x: tx, y: ty, color: "#38BDF8", rad: 18, life: 0.9 });
+          showToast("🤝 " + tc.name + " 선택! 이제 연합할 상대 나라를 눌러 주세요!");
+          return;
+        }
+        var firstA = getCivById(allyPickId);
+        allyPickId = -1;
+        if (!firstA || !firstA.alive || firstA.id === tc.id) {
+          showToast("🤝 선택 취소됨 · 다른 나라를 골라 주세요!");
+          return;
+        }
+        delete firstA.warWith[tc.id]; delete tc.warWith[firstA.id];
+        firstA.allyWith[tc.id] = true; tc.allyWith[firstA.id] = true;
+        pushFx({ type: "ring", x: firstA.capX, y: firstA.capY, color: "#38BDF8", rad: 20, life: 1.0 });
+        pushFx({ type: "ring", x: tc.capX, y: tc.capY, color: "#38BDF8", rad: 20, life: 1.0 });
+        showToast("🤝 " + firstA.name + " · " + tc.name + " 연합 체결!");
       }
       selectedCivId = tc.id; updateHud(); return;
     }
@@ -4624,14 +4657,15 @@
     ]
   };
   var subBar = document.getElementById("subToolbar"), catBtns = document.querySelectorAll(".cat-btn");
+  var warPickId = -1, allyPickId = -1;
   function selectSubTool(id) {
-    tool = id; canvas.classList.toggle("tool-active", tool !== "inspect");
+    tool = id; warPickId = -1; allyPickId = -1; canvas.classList.toggle("tool-active", tool !== "inspect");
     var subs = subBar.querySelectorAll(".tool-btn");
     for (var s = 0; s < subs.length; s++) subs[s].classList.toggle("active", subs[s].getAttribute("data-tool") === id);
   }
   function openCategory(cat) {
     for (var j = 0; j < catBtns.length; j++) catBtns[j].classList.toggle("active", catBtns[j].getAttribute("data-cat") === cat);
-    if (cat === "inspect" || !CATS[cat]) { subBar.classList.remove("show"); subBar.innerHTML = ""; tool = "inspect"; canvas.classList.remove("tool-active"); return; }
+    if (cat === "inspect" || !CATS[cat]) { subBar.classList.remove("show"); subBar.innerHTML = ""; tool = "inspect"; warPickId = -1; allyPickId = -1; canvas.classList.remove("tool-active"); return; }
     subBar.innerHTML = "";
     var items = CATS[cat];
     for (var i = 0; i < items.length; i++) {
@@ -4650,7 +4684,19 @@
   document.getElementById("zoomOut").addEventListener("click", function () { zoom = Math.max(0.85, zoom / 1.55); });
   document.getElementById("zoomFit").addEventListener("click", function () { camX = GW / 2; camY = GH / 2; zoom = 1; });
   document.getElementById("closeTarget").addEventListener("click", function () { document.getElementById("targetModal").classList.remove("show"); });
-  document.getElementById("targetModal").addEventListener("click", function (e) { if (e.target === this) this.classList.remove("show"); });
+  document.getElementById("nCloseBtn").addEventListener("click", function () { selectedCivId = -1; updateHud(); });
+  // Every modal closes when tapping the backdrop outside or pressing Escape
+  var allModalBgs = document.querySelectorAll(".modal-bg");
+  for (var mb = 0; mb < allModalBgs.length; mb++) {
+    allModalBgs[mb].addEventListener("click", function (e) { if (e.target === this) this.classList.remove("show"); });
+  }
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      for (var k = 0; k < allModalBgs.length; k++) allModalBgs[k].classList.remove("show");
+      if (selectedCivId !== -1) { selectedCivId = -1; updateHud(); }
+      warPickId = -1; allyPickId = -1;
+    }
+  });
   document.getElementById("nSplitBtn").addEventListener("click", function () {
     var c = getCivById(selectedCivId);
     if (!c || !c.alive) return;
