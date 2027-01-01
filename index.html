@@ -678,9 +678,9 @@
 
   var year = -10000, globalEra = 0, speed = 1, paused = false, worldMode = "earth";
   var STORY_DIFFS = {
-    easy:   { label: "쉬움",   goal: 100, startCP: 26, cpMult: 0.85, startPop: 70, rivalMult: 1.25, invadeChance: 0.00025, desc: "적군 1.25× · 침략 거의 없음 · 시작 ⚡26" },
-    normal: { label: "보통",   goal: 100, startCP: 16, cpMult: 0.62, startPop: 45, rivalMult: 1.65, invadeChance: 0.0020,  desc: "적군 1.65× · 가끔 AI 침공 · 시작 ⚡16" },
-    hard:   { label: "어려움", goal: 100, startCP: 8,  cpMult: 0.45, startPop: 28, rivalMult: 2.15, invadeChance: 0.0052,  desc: "적군 2.15× · 잦은 AI 침공 · 시작 ⚡8" }
+    easy:   { label: "쉬움",   goal: 100, startCP: 22, cpMult: 0.72, startPop: 55, rivalMult: 1.55, invadeChance: 0.0005, desc: "적군 1.55× · 가끔 침공 · 시작 ⚡22" },
+    normal: { label: "보통",   goal: 100, startCP: 12, cpMult: 0.50, startPop: 36, rivalMult: 2.15, invadeChance: 0.0036, desc: "적군 2.15× · 활발한 AI 침공 · 시작 ⚡12" },
+    hard:   { label: "어려움", goal: 100, startCP: 5,  cpMult: 0.34, startPop: 22, rivalMult: 2.85, invadeChance: 0.0085, desc: "적군 2.85× · 극악 AI 총공세 · 시작 ⚡5" }
   };
   var STORY_POOL = [
     { lon: 127, lat: 37,  name: "고조선",     color: "#38BDF8", trait: "균형형 · 한반도 거점" },
@@ -4668,7 +4668,7 @@
     document.getElementById("renameModal").classList.remove("show");
   });
 
-  var speeds = [1, 2, 5, 10, 15], spIdx = 0;
+  var speeds = [1, 2, 5, 10, 15, 50, 100], spIdx = 0;
   document.getElementById("rotBtn").addEventListener("click", function () {
     rotLand = !rotLand;
     document.body.classList.toggle("rot-landscape", rotLand);
@@ -4916,7 +4916,9 @@
         if (mcL && mcL.alive) storyCP = Math.min(150, storyCP + dt * (1.2 + Math.min(1.5, mcL.tiles * 0.002)) * dfL.cpMult);
       }
       tickAccum += dt * speed * warSlow;
-      while (tickAccum >= 0.4) { tickAccum -= 0.4; stepSim(); if (worldMode === "story") updateStoryHud(); }
+      var stepsThisFrame = 0;
+      while (tickAccum >= 0.4 && stepsThisFrame < 20) { tickAccum -= 0.4; stepsThisFrame++; stepSim(); if (worldMode === "story") updateStoryHud(); }
+      if (stepsThisFrame >= 20 && tickAccum > 2.0) tickAccum = 2.0;
     }
     render();
     requestAnimationFrame(loop);
