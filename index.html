@@ -758,7 +758,8 @@
             var nx = Math.min(GW - 1, x + 2), px = Math.max(0, x - 2), ny = Math.min(GH - 1, y + 2), py = Math.max(0, y - 2);
             shallow = (maskData[(y * GW + nx) * 4 + 1] > 128 || maskData[(y * GW + px) * 4 + 1] > 128 || maskData[(ny * GW + x) * 4 + 1] > 128 || maskData[(py * GW + x) * 4 + 1] > 128);
           }
-          setTerrainPixel(k, (absLat + warp * 9) > 79 ? T_ICE : (shallow ? T_WATER : T_DEEP));
+          // Ocean only — no fake Arctic/Antarctic ice sheets over open water (real land only!)
+          setTerrainPixel(k, shallow ? T_WATER : T_DEEP);
           continue;
         }
         // Antarctica & Greenland polar ice caps with organic warped edges
