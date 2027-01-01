@@ -1691,7 +1691,9 @@
     bDirty = true;
   }
 
+  var pendingModernArgs = null;
   function startModernMode(diffKey, chosenName) {
+    if (!maskData) { pendingModernArgs = { diffKey: diffKey, chosenName: chosenName }; return; }
     storyDiff = diffKey || "normal";
     var df = STORY_DIFFS[storyDiff] || STORY_DIFFS.normal;
     resetWorld("earth");
@@ -4947,7 +4949,12 @@
     } catch (e) {
       console.error("mask getImageData error:", e);
     }
-    resetWorld();
+    if (pendingModernArgs) {
+      var pm = pendingModernArgs; pendingModernArgs = null;
+      startModernMode(pm.diffKey, pm.chosenName);
+    } else {
+      resetWorld();
+    }
   };
   maskImg.src = window.WORLD_MASK_B64 || "world_countries.png";
   var lastTime = performance.now();
