@@ -3185,7 +3185,7 @@
             var foeIqPow = foe.iqMult > 1 ? 1.6 : 1.0;
             var myWarPop = Math.sqrt(Math.max(10, c.pop) / 40);
             var foeWarPop = Math.sqrt(Math.max(10, foe.pop) / 40);
-            var sRivalMult = (worldMode === "story") ? ((STORY_DIFFS[storyDiff] || STORY_DIFFS.normal).rivalMult || 1) : 1;
+            var sRivalMult = (worldMode === "story" && !modernRealPopMode) ? ((STORY_DIFFS[storyDiff] || STORY_DIFFS.normal).rivalMult || 1) : 1;
             var myBroken = (c.brokenTimer || 0) > 0 ? 0.55 : 1.0;
             var foeBroken = (foe.brokenTimer || 0) > 0 ? 0.55 : 1.0;
             var myEraPow = ERA_POW[c.era] * cRace.pow * getTechTierMult(c) * getGfpMult(c) * myBroken * getWarPopPenalty(c) * myIqPow * myWarPop * (atWar ? 1.35 : 1) * ((worldMode === "story" && c.id !== storyCivId) ? sRivalMult : 1);
