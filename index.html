@@ -1791,10 +1791,10 @@
           addCity(bx2, by2, cv2.id, 3, bi2 === 0 ? "factory" : (bi2 % 2 === 0 ? "bigHouse" : "house"));
         }
       }
-      // Realistic population-scaled unit count (pow 0.58: India 36, China 35, USA 16, Russia 9, Japan 8, Korea 5, N.Korea 4, tiny nations 1)
+      // Smoother realistic population-to-unit curve (India/China 28, USA 18, Russia 11, Japan 10, Korea 7, Canada 6, N.Korea 5, small 2)
       var initU = realM
-        ? Math.max(1, Math.min(36, Math.round(Math.pow(realM, 0.58) * 0.52)))
-        : Math.max(1, Math.min(8, Math.round(Math.pow(cv2.pop, 0.5) * 0.25)));
+        ? Math.max(2, Math.min(28, Math.round(Math.pow(realM, 0.52) * 0.85)))
+        : Math.max(2, Math.min(8, Math.round(Math.pow(cv2.pop, 0.5) * 0.25)));
       for (var ui2 = 0; ui2 < initU; ui2++) {
         spawnUnit(cv2.capX + (Math.random() - 0.5) * 6, cv2.capY + (Math.random() - 0.5) * 6, cv2.id, true, "normal");
       }
@@ -3161,7 +3161,9 @@
               c.food += 8 * cRace.food;
             }
           }
-          var targetUnits = Math.max(2, Math.min(14, Math.ceil(c.pop / getPopPerUnit(c.pop))));
+          var targetUnits = modernRealPopMode
+            ? Math.max(2, Math.min(28, Math.round(Math.pow(Math.max(1, c.pop / 10), 0.52) * 0.85)))
+            : Math.max(2, Math.min(14, Math.ceil(c.pop / getPopPerUnit(c.pop))));
           if (livingU > targetUnits) {
             for (var pr = units.length - 1; pr >= 0 && livingU > targetUnits; pr--) {
               if (units[pr].civId === c.id && units[pr].kind === "normal") {
