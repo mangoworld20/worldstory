@@ -3045,7 +3045,8 @@
         else delete c.warWith[wk0];
       }
       if (activeWars > 0) {
-        c.pop = Math.max(1, c.pop - activeWars * (1.2 + c.pop * 0.015));
+        var warLossRate = modernRealPopMode ? 0.00045 : 0.015;
+        c.pop = Math.max(1, c.pop - activeWars * ((modernRealPopMode ? 0.4 : 1.2) + c.pop * warLossRate));
       }
       // Story mode: AI rivals can probabilistically invade the player depending on difficulty!
       if (worldMode === "story" && !storyEnded && c.id !== storyCivId && c.alive && year >= -3000 && !c.warWith[storyCivId]) {
@@ -3070,7 +3071,7 @@
               effects.push({ type: "ring", x: ix, y: iy, color: "#38BDF8", rad: 9, life: 0.75 });
               showToast("🛡️ " + mwFoe.name + ", " + c.name + " 미사일 공중 요격!");
             } else {
-              mwFoe.pop = Math.max(1, mwFoe.pop - (10 + mwFoe.pop * 0.035));
+              mwFoe.pop = Math.max(1, mwFoe.pop - (modernRealPopMode ? (mwFoe.pop * 0.003) : (10 + mwFoe.pop * 0.035)));
               destroyInRadius(mwFoe.capX, mwFoe.capY, 2, false);
               ignite(mwFoe.capX, mwFoe.capY);
               effects.push({ type: "ring", x: mwFoe.capX, y: mwFoe.capY, color: "#F97316", rad: 12, life: 0.85 });
@@ -3216,7 +3217,7 @@
                 }
               }
               bDirty = true;
-              foe.pop = Math.max(0, foe.pop - (atWar ? (6 + foe.pop * 0.015) : 2.5));
+              foe.pop = Math.max(0, foe.pop - (atWar ? (modernRealPopMode ? (foe.pop * 0.0012) : (6 + foe.pop * 0.015)) : 0.8));
               destroyInRadius(ex, ey, 2, false);
               if (atWar) {
                 ignite(ex, ey);
@@ -3240,7 +3241,7 @@
       if (c.splitCd > 0) c.splitCd--;
       // Historical empire split in BOTH earth & story modes (never randomly split the player's own story empire!)
       var maxCivsEra = globalEra >= 5 ? 195 : (globalEra >= 4 ? 120 : (globalEra >= 3 ? 90 : (globalEra >= 2 ? 70 : (globalEra >= 1 ? 45 : 20))));
-      if (year >= -1500 && c.age >= 75 && c.splitCd <= 0 && c.tiles >= 110 && c.pop >= 320 && civs.filter(function (x) { return x.alive; }).length < maxCivsEra && Math.random() < 0.0085 && (worldMode !== "story" || c.id !== storyCivId)) {
+      if (year >= -1500 && c.age >= 75 && c.splitCd <= 0 && c.tiles >= 110 && c.pop >= 320 && civs.filter(function (x) { return x.alive; }).length < maxCivsEra && Math.random() < (modernRealPopMode ? 0.0003 : 0.0085) && (worldMode !== "story" || c.id !== storyCivId)) {
         splitCiv(c, false);
       }
       if (c.tiles === 0 || c.pop < 1) { collapseCiv(c, "멸망했어요"); }
