@@ -1360,8 +1360,9 @@
   function getGfpMult(c) {
     if (!c || c.era < 5) return 1.0;
     var row = GFP_2026[c.name];
-    if (!row) return 0.72;
-    return Math.max(0.75, Math.min(2.15, +(2.08 - row[0] * 1.95).toFixed(2)));
+    if (!row) return 0.58;
+    // Stronger military superiority curve: USA(0.0741) ≈ 2.16× vs Canada(0.5269) ≈ 1.03×
+    return Math.max(0.55, Math.min(2.35, +(2.35 - row[0] * 2.5).toFixed(2)));
   }
   function getGfpBadge(c) {
     if (!c || c.era < 5) return "";
@@ -3100,13 +3101,14 @@
       var popBoost = popDensity > 2.2 ? Math.min(0.42, (popDensity - 2.2) * 0.08) : 0;
       var eraExpChance = Math.min(0.95, ([0.07, 0.16, 0.28, 0.40, 0.48, 0.54, 0.65][c.era] || 0.10) + popBoost + (warEnemyIds.length ? 0.28 : 0));
       var maxDist = Math.min(warEnemyIds.length ? 480 : 240, 12 + c.era * 16 + Math.floor(Math.sqrt(Math.max(1, c.tiles)) * 1.45));
-      var rayTries = Math.random() < eraExpChance ? (warEnemyIds.length ? 1 : (popDensity > 3.5 ? 2 : 1)) : 0;
+      var rayTries = Math.random() < eraExpChance ? (warEnemyIds.length ? Math.min(4, Math.max(2, warEnemyIds.length * 2)) : (popDensity > 3.5 ? 2 : 1)) : 0;
       for (var tTry = 0; tTry < rayTries; tTry++) {
         var ang;
         var aimedEnemy = null;
-        if (warEnemyIds.length && Math.random() < 0.72) {
-          aimedEnemy = warEnemyIds[Math.floor(Math.random() * warEnemyIds.length)];
-          ang = Math.atan2(aimedEnemy.capY - c.capY, aimedEnemy.capX - c.capX) + (Math.random() - 0.5) * 0.55;
+        if (warEnemyIds.length) {
+          // Round-robin across ALL active enemies so every front splits troops and pushes in parallel!
+          aimedEnemy = warEnemyIds[tTry % warEnemyIds.length];
+          ang = Math.atan2(aimedEnemy.capY - c.capY, aimedEnemy.capX - c.capX) + (Math.random() - 0.5) * 0.5;
         } else {
           ang = Math.random() * Math.PI * 2;
         }
@@ -3190,11 +3192,12 @@
             var foeBroken = (foe.brokenTimer || 0) > 0 ? 0.55 : 1.0;
             var myEraPow = ERA_POW[c.era] * cRace.pow * getTechTierMult(c) * getGfpMult(c) * myBroken * getWarPopPenalty(c) * myIqPow * myWarPop * (atWar ? 1.35 : 1) * ((worldMode === "story" && c.id !== storyCivId) ? sRivalMult : 1);
             var foeEraPow = ERA_POW[foe.era] * fRace.pow * getTechTierMult(foe) * getGfpMult(foe) * foeBroken * foeIqPow * foeWarPop * ((worldMode === "story" && foe.id !== storyCivId) ? sRivalMult : 1);
-            if (Math.random() < (atWar ? (foeBroken < 1 ? 0.48 : 0.22) : 0.10) && myEraPow * (0.78 + Math.random() * 0.44) > foeEraPow * (0.78 + Math.random() * 0.44)) {
-              // Realistic frontline push (wider sweep when enemy defenses/facilities are broken!)
-              var wr = foeBroken < 1 ? 3 : 1;
+            var isDominant = myEraPow >= foeEraPow * 1.65;
+            if (Math.random() < (atWar ? (foeBroken < 1 ? 0.62 : (isDominant ? 0.52 : 0.28)) : 0.10) && myEraPow * (0.82 + Math.random() * 0.36) > foeEraPow * (0.82 + Math.random() * 0.36)) {
+              // Fast sweep when crushing a weaker/broken enemy; gritty 1-tile grind when evenly matched!
+              var wr = foeBroken < 1 ? 3 : (isDominant ? 2 : 1);
               for (var wy = -wr; wy <= wr; wy++) for (var wx = -wr; wx <= wr; wx++) {
-                if (wx * wx + wy * wy > (foeBroken < 1 ? 9 : (atWar ? 2 : 1))) continue;
+                if (wx * wx + wy * wy > (foeBroken < 1 ? 9 : (isDominant ? 5 : 2))) continue;
                 var wnx = ex + wx, wny = ey + wy;
                 if (!inBounds(wnx, wny)) continue;
                 var wnk = idx(wnx, wny);
