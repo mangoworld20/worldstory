@@ -3821,7 +3821,7 @@
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(bCanvas, ox, oy, GW * ts, GH * ts);
     // Dynamic live BLACK border lines across ALL modes (moves instantly on conquest/annexation/split, ZERO static lines!)
-    if (ts >= 2.0) {
+    if (ts >= 1.25) {
       ctx.save();
       ctx.beginPath();
       var bx0 = Math.max(0, Math.floor((0 - ox) / ts));
@@ -4383,7 +4383,8 @@
 
     // FX rings / lightning / beams / mushroom clouds
     for (var e = effects.length - 1; e >= 0; e--) {
-      var ef = effects[e]; ef.life -= 0.036;
+      var ef = effects[e];
+      ef.life -= (ef.type === "missile" ? 0.075 : 0.042);
       if (ef.life <= 0) { effects.splice(e, 1); continue; }
       var ex = ox + ef.x * ts, ey = oy + ef.y * ts;
       if (ef.type === "lightning" || ef.type === "beam") {
@@ -4414,7 +4415,12 @@
         var mMidX = (ex + mtx) * 0.5;
         var mMidY = (ey + mty) * 0.5 - Math.min(110, Math.max(28, mDist * 0.35));
         var mMaxP = ef.intercepted ? 0.56 : 1.0;
-        var mProg = Math.min(mMaxP, 1 - ef.life);
+        var rawP = 1 - ef.life;
+        if (ef.intercepted && rawP >= mMaxP) {
+          effects.splice(e, 1);
+          continue;
+        }
+        var mProg = Math.min(mMaxP, rawP);
         ctx.save();
         ctx.globalAlpha = Math.min(1, ef.life * 1.4);
         ctx.strokeStyle = ef.intercepted ? "#38BDF8" : "rgba(251,146,60,0.85)";
