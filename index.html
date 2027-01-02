@@ -1756,6 +1756,7 @@
 
   var pendingModernArgs = null;
   var modernRealPopMode = false;
+  var nukeAimMode = false, pendingNukeCost = 0;
   function startModernMode(diffKey, chosenName) {
     if (!maskData) { pendingModernArgs = { diffKey: diffKey, chosenName: chosenName }; return; }
     storyDiff = diffKey || "normal";
@@ -1849,8 +1850,23 @@
     if (worldMode !== "story" || storyEnded) return;
     var mc = getCivById(storyCivId);
     if (!mc || !mc.alive || storyCP < cost) return;
-    if ((kind === "war" || kind === "exp" || kind === "nuke") && !skipPicker) {
+    if ((kind === "war" || kind === "exp") && !skipPicker) {
       openTargetPicker(kind, cost);
+      return;
+    }
+    if (kind === "nuke" && !skipPicker) {
+      if (nukeAimMode) {
+        nukeAimMode = false; pendingNukeCost = 0;
+        showToast("☢️ 핵 조준 취소");
+        return;
+      }
+      if ((mc.nukes || 0) <= 0) {
+        var pctN = Math.round(((mc.nukeProg || 0) / (mc.nukeRebuild || 45)) * 100);
+        showToast("⏳ 보유 핵탄두 없음! 재제조 진행 중 (" + pctN + "%)");
+        return;
+      }
+      nukeAimMode = true; pendingNukeCost = cost;
+      showToast("🎯 지도에서 핵을 쏠 정확한 위치를 탭하세요! (다시 누르면 취소)");
       return;
     }
     storyCP -= cost; storyStats.cmds++;
@@ -2442,6 +2458,21 @@
       var nx = u.x + u.vx * dt, ny = u.y + u.vy * dt;
       if (inBounds(Math.floor(nx), Math.floor(ny)) && isWalkable(terrain[idx(Math.floor(nx), Math.floor(ny))])) {
         u.x = nx; u.y = ny;
+        // Real-time frontline push: marching onto an enemy tile while at war flips it LIVE!
+        if (u.civId > 0 && Math.random() < 0.14) {
+          var ukStep = idx(Math.floor(nx), Math.floor(ny));
+          var tileOwner = owner[ukStep];
+          if (tileOwner > 0 && tileOwner !== u.civId) {
+            var uCivObj = getCivById(u.civId);
+            if (uCivObj && uCivObj.alive && uCivObj.warWith && uCivObj.warWith[tileOwner]) {
+              var prevFoe = getCivById(tileOwner);
+              owner[ukStep] = u.civId;
+              uCivObj.tiles++;
+              if (prevFoe) prevFoe.tiles = Math.max(0, prevFoe.tiles - 1);
+              bDirty = true;
+            }
+          }
+        }
       } else { u.vx = -u.vx; u.vy = -u.vy; }
     }
 
@@ -2481,6 +2512,16 @@
             var pb = ERA_POW[cb.era] * rb * getTechTierMult(cb) * (cb.iqMult > 1 ? 1.6 : 1) * (ub.kind === "giant" ? 2.4 : 1);
             ua.hp -= 3.2 * pb * dt;
             ub.hp -= 3.2 * pa * dt;
+            // Winning clash immediately shifts the exact tile under the losing unit (live breathing borders!)
+            if (ca.warWith[ub.civId] && Math.random() < 0.22) {
+              if (pa > pb) {
+                var winK = idx(Math.max(0, Math.min(GW - 1, Math.floor(ub.x))), Math.max(0, Math.min(GH - 1, Math.floor(ub.y))));
+                if (owner[winK] === cb.id && isWalkable(terrain[winK])) { owner[winK] = ca.id; ca.tiles++; cb.tiles = Math.max(0, cb.tiles - 1); bDirty = true; }
+              } else if (pb > pa) {
+                var winK2 = idx(Math.max(0, Math.min(GW - 1, Math.floor(ua.x))), Math.max(0, Math.min(GH - 1, Math.floor(ua.y))));
+                if (owner[winK2] === ca.id && isWalkable(terrain[winK2])) { owner[winK2] = cb.id; cb.tiles++; ca.tiles = Math.max(0, ca.tiles - 1); bDirty = true; }
+              }
+            }
             if (Math.random() < 0.08) pushFx({ type: "ring", x: ua.x, y: ua.y, color: "#EF4444", rad: 1.8, life: 0.35 });
           }
         }
@@ -4447,6 +4488,28 @@
 
   function applyTool(tx, ty) {
     if (!inBounds(tx, ty)) return;
+    if (nukeAimMode) {
+      var mcN = getCivById(storyCivId);
+      nukeAimMode = false;
+      if (!mcN || !mcN.alive || (mcN.nukes || 0) <= 0 || storyCP < pendingNukeCost) {
+        pendingNukeCost = 0; showToast("⚠️ 핵 발사 불가 상태입니다."); return;
+      }
+      var distTap = Math.hypot(tx - mcN.capX, ty - mcN.capY);
+      if (mcN.nukeRange < 9000 && distTap > mcN.nukeRange) {
+        pendingNukeCost = 0; showToast("⚠️ 사거리 밖! (" + Math.round(distTap) + "칸 > 최대 " + mcN.nukeRange + "칸)"); return;
+      }
+      storyCP -= pendingNukeCost; pendingNukeCost = 0; storyStats.cmds++;
+      mcN.nukes--;
+      var hitOwner = owner[idx(tx, ty)];
+      var hitCiv = hitOwner > 0 ? getCivById(hitOwner) : null;
+      if (hitCiv && hitCiv.id !== mcN.id && hitCiv.alive) {
+        mcN.warWith[hitCiv.id] = true; hitCiv.warWith[mcN.id] = true;
+      }
+      triggerNuke(tx, ty, mcN.name, mcN.nukePower || 1.0);
+      showToast("☢️ " + mcN.name + " 정밀 핵 투하!" + (hitCiv ? " → " + hitCiv.name : "") + " (잔여 " + mcN.nukes + "발)");
+      updateHud(); updateStoryHud();
+      return;
+    }
     if (tool === "inspect") {
       selectedCivId = owner[idx(tx, ty)];
       if (selectedCivId <= 0) {
