@@ -332,7 +332,8 @@
   <button class="cmd-btn" id="cmdTech" data-cost="35"><span>🔬 연구</span><span class="cost">⚡35</span></button>
   <button class="cmd-btn" id="cmdPeace" data-cost="20"><span>🕊️ 화친</span><span class="cost">⚡20</span></button>
   <button class="cmd-btn" id="cmdBirth" data-cost="20" style="border-color:rgba(74,222,128,0.55);color:#BBF7D0;"><span>👶 고출산</span><span class="cost">⚡20</span></button>
-  <button class="cmd-btn" id="cmdNuke" data-cost="45" style="border-color:rgba(248,113,113,0.55);color:#FECACA;"><span>☢️ 핵 발사</span><span class="cost">⚡45</span></button>
+  <button class="cmd-btn" id="cmdNuke" data-cost="40" style="border-color:rgba(248,113,113,0.55);color:#FECACA;"><span>☢️ 핵 발사</span><span class="cost">∞ · ⚡40</span></button>
+  <button class="cmd-btn" id="cmdSurrender" data-cost="0" style="border-color:rgba(148,163,184,0.45);color:#CBD5E1;"><span>🏳️ 항복</span><span class="cost">전체 흡수</span></button>
 </div>
 
 <div class="toolbar-wrap">
@@ -1181,6 +1182,10 @@
       }
       if (hv.pop < 8 || hv.tiles <= 6 || (hv.tiles < 120 && hv.nukeHits >= 3 && hv.pop < 45)) {
         collapseCiv(hv, "핵 피격으로 멸망!");
+      } else {
+        // Major facility / capital hit breaks enemy defenses so the frontline pushes smoothly!
+        hv.brokenTimer = Math.max(hv.brokenTimer || 0, 45);
+        showToast("💥 " + hv.name + " 주요시설 피격! 방어선 붕괴!");
       }
     }
     bDirty = true;
@@ -1236,10 +1241,17 @@
     document.getElementById("storyGoalFill").style.width = Math.min(100, share).toFixed(1) + "%";
     var btns = document.querySelectorAll("#cmdBar .cmd-btn");
     for (var bi = 0; bi < btns.length; bi++) {
-      var cost = parseInt(btns[bi].getAttribute("data-cost") || "0", 10);
-      var needsNuke = (btns[bi].id === "cmdNuke" && (!mc || mc.era < 5));
-      if (btns[bi].id === "cmdBirth") btns[bi].style.display = noDoomMode ? "" : "none";
-      btns[bi].disabled = (!mc || !mc.alive || storyCP < cost || needsNuke);
+      var bEl = btns[bi];
+      var cost = parseInt(bEl.getAttribute("data-cost") || "0", 10);
+      if (bEl.id === "cmdNuke" && mc) {
+        cost = getNukeCpCost(mc);
+        bEl.setAttribute("data-cost", String(cost));
+        var cSpan = bEl.querySelector(".cost");
+        if (cSpan) cSpan.textContent = "∞ · ⚡" + cost;
+      }
+      var needsNuke = (bEl.id === "cmdNuke" && (!mc || mc.era < 5));
+      if (bEl.id === "cmdBirth") bEl.style.display = noDoomMode ? "" : "none";
+      bEl.disabled = (!mc || !mc.alive || (bEl.id !== "cmdSurrender" && storyCP < cost) || needsNuke);
     }
     if (!storyEnded && mc) {
       if (!mc.alive) finishStory(false, share, rivals);
@@ -1353,6 +1365,12 @@
     if (!c || c.era < 5) return "";
     var g = GDP_2027[c.name];
     return g ? (" · 💰 GDP $" + g.toFixed(2) + "조") : "";
+  }
+  function getNukeCpCost(c) {
+    if (!c) return 40;
+    var gii = (typeof GII_2026 !== "undefined" && GII_2026[c.name]) ? GII_2026[c.name] : 30;
+    // USA (GII 62.4) = 40 CP base; lower-tech nations pay more stamina, higher-tech slightly less
+    return Math.max(25, Math.min(85, Math.round(40 * (62.4 / gii))));
   }
   function getTechTierMult(c) {
     if (!c) return 1.0;
@@ -1892,13 +1910,26 @@
         showToast("☢️ 핵 조준 취소");
         return;
       }
-      if ((mc.nukes || 0) <= 0) {
-        var pctN = Math.round(((mc.nukeProg || 0) / (mc.nukeRebuild || 45)) * 100);
-        showToast("⏳ 보유 핵탄두 없음! 재제조 진행 중 (" + pctN + "%)");
-        return;
+      nukeAimMode = true; pendingNukeCost = getNukeCpCost(mc);
+      showToast("🎯 지도에서 핵을 쏠 위치를 탭하세요! (∞ 무제한 · ⚡" + pendingNukeCost + ")");
+      return;
+    }
+    if (kind === "surrender") {
+      var victorS = null;
+      for (var wkS in mc.warWith) {
+        var candS = getCivById(Number(wkS));
+        if (candS && candS.alive && (!victorS || candS.tiles > victorS.tiles)) victorS = candS;
       }
-      nukeAimMode = true; pendingNukeCost = cost;
-      showToast("🎯 지도에서 핵을 쏠 정확한 위치를 탭하세요! (다시 누르면 취소)");
+      if (!victorS) {
+        for (var iS = 0; iS < civs.length; iS++) {
+          if (civs[iS].alive && civs[iS].id !== mc.id && (!victorS || civs[iS].tiles > victorS.tiles)) victorS = civs[iS];
+        }
+      }
+      if (victorS) {
+        showToast("🏳️ " + mc.name + ", " + victorS.name + "에 항복! 전 영토가 넘어갔어요.");
+        absorbCiv(victorS, mc);
+      }
+      updateHud(); updateStoryHud();
       return;
     }
     storyCP -= cost; storyStats.cmds++;
@@ -2839,6 +2870,7 @@
         }
         continue;
       }
+      if ((c.brokenTimer || 0) > 0) c.brokenTimer--;
       if (c.iqTimer > 0) { c.iqTimer--; if (c.iqTimer <= 0) c.iqMult = 1; }
       if ((c.radTimer || 0) > 0) {
         c.radTimer--;
@@ -3136,13 +3168,15 @@
             var myWarPop = Math.sqrt(Math.max(10, c.pop) / 40);
             var foeWarPop = Math.sqrt(Math.max(10, foe.pop) / 40);
             var sRivalMult = (worldMode === "story") ? ((STORY_DIFFS[storyDiff] || STORY_DIFFS.normal).rivalMult || 1) : 1;
-            var myEraPow = ERA_POW[c.era] * cRace.pow * getTechTierMult(c) * getGfpMult(c) * getWarPopPenalty(c) * myIqPow * myWarPop * (atWar ? 1.35 : 1) * ((worldMode === "story" && c.id !== storyCivId) ? sRivalMult : 1);
-            var foeEraPow = ERA_POW[foe.era] * fRace.pow * getTechTierMult(foe) * getGfpMult(foe) * foeIqPow * foeWarPop * ((worldMode === "story" && foe.id !== storyCivId) ? sRivalMult : 1);
-            if (Math.random() < (atWar ? 0.22 : 0.10) && myEraPow * (0.78 + Math.random() * 0.44) > foeEraPow * (0.78 + Math.random() * 0.44)) {
-              // Realistic slow frontline grind — creeps tile by tile instead of sudden map sweeps!
-              var wr = 1;
+            var myBroken = (c.brokenTimer || 0) > 0 ? 0.55 : 1.0;
+            var foeBroken = (foe.brokenTimer || 0) > 0 ? 0.55 : 1.0;
+            var myEraPow = ERA_POW[c.era] * cRace.pow * getTechTierMult(c) * getGfpMult(c) * myBroken * getWarPopPenalty(c) * myIqPow * myWarPop * (atWar ? 1.35 : 1) * ((worldMode === "story" && c.id !== storyCivId) ? sRivalMult : 1);
+            var foeEraPow = ERA_POW[foe.era] * fRace.pow * getTechTierMult(foe) * getGfpMult(foe) * foeBroken * foeIqPow * foeWarPop * ((worldMode === "story" && foe.id !== storyCivId) ? sRivalMult : 1);
+            if (Math.random() < (atWar ? (foeBroken < 1 ? 0.48 : 0.22) : 0.10) && myEraPow * (0.78 + Math.random() * 0.44) > foeEraPow * (0.78 + Math.random() * 0.44)) {
+              // Realistic frontline push (wider sweep when enemy defenses/facilities are broken!)
+              var wr = foeBroken < 1 ? 3 : 1;
               for (var wy = -wr; wy <= wr; wy++) for (var wx = -wr; wx <= wr; wx++) {
-                if (wx * wx + wy * wy > (atWar ? 2 : 1)) continue;
+                if (wx * wx + wy * wy > (foeBroken < 1 ? 9 : (atWar ? 2 : 1))) continue;
                 var wnx = ex + wx, wny = ey + wy;
                 if (!inBounds(wnx, wny)) continue;
                 var wnk = idx(wnx, wny);
@@ -3168,9 +3202,11 @@
               // Only annex once the defender is nearly completely overrun — no sudden whole-country swallow!
               var capD2 = (ex - foe.capX) * (ex - foe.capX) + (ey - foe.capY) * (ey - foe.capY);
               var isFoeStoryPlayer = (worldMode === "story" && foe.id === storyCivId);
-              var capTaken = atWar && capD2 <= 16 && foe.tiles <= 20 && myEraPow >= foeEraPow * (isFoeStoryPlayer ? 1.55 : 1.25) && (!isFoeStoryPlayer || c.era >= foe.era);
+              var capTaken = atWar && capD2 <= 16 && (foe.tiles <= 20 || (foeBroken < 1 && foe.tiles <= 60)) && myEraPow >= foeEraPow * (isFoeStoryPlayer ? 1.55 : 1.2) && (!isFoeStoryPlayer || c.era >= foe.era);
               var smallAnnex = !isFoeStoryPlayer && foe.tiles <= 8 && myEraPow >= foeEraPow * 1.15;
-              if (smallAnnex || capTaken) {
+              var aiSurrender = atWar && !isFoeStoryPlayer && foeBroken < 1 && foe.tiles <= 35 && myEraPow >= foeEraPow * 1.3;
+              if (smallAnnex || capTaken || aiSurrender) {
+                if (aiSurrender) showToast("🏳️ " + foe.name + " 항복! 전 영토가 " + c.name + "에 흡수됐어요!");
                 absorbCiv(c, foe);
               }
             }
@@ -4529,22 +4565,21 @@
     if (nukeAimMode) {
       var mcN = getCivById(storyCivId);
       nukeAimMode = false;
-      if (!mcN || !mcN.alive || (mcN.nukes || 0) <= 0 || storyCP < pendingNukeCost) {
-        pendingNukeCost = 0; showToast("⚠️ 핵 발사 불가 상태입니다."); return;
+      if (!mcN || !mcN.alive || storyCP < pendingNukeCost) {
+        pendingNukeCost = 0; showToast("⚠️ 스태미나(CP)가 부족해 핵을 쏠 수 없어요."); return;
       }
       var distTap = Math.hypot(tx - mcN.capX, ty - mcN.capY);
       if (mcN.nukeRange < 9000 && distTap > mcN.nukeRange) {
         pendingNukeCost = 0; showToast("⚠️ 사거리 밖! (" + Math.round(distTap) + "칸 > 최대 " + mcN.nukeRange + "칸)"); return;
       }
       storyCP -= pendingNukeCost; pendingNukeCost = 0; storyStats.cmds++;
-      mcN.nukes--;
       var hitOwner = owner[idx(tx, ty)];
       var hitCiv = hitOwner > 0 ? getCivById(hitOwner) : null;
       if (hitCiv && hitCiv.id !== mcN.id && hitCiv.alive) {
         mcN.warWith[hitCiv.id] = true; hitCiv.warWith[mcN.id] = true;
       }
       triggerNuke(tx, ty, mcN.name, mcN.nukePower || 1.0);
-      showToast("☢️ " + mcN.name + " 정밀 핵 투하!" + (hitCiv ? " → " + hitCiv.name : "") + " (잔여 " + mcN.nukes + "발)");
+      showToast("☢️ " + mcN.name + " 정밀 핵 투하!" + (hitCiv ? " → " + hitCiv.name : "") + " (∞ 무제한)");
       updateHud(); updateStoryHud();
       return;
     }
@@ -5150,7 +5185,13 @@
   document.getElementById("cmdTech").addEventListener("click", function () { runStoryCmd("tech", 35); });
   document.getElementById("cmdPeace").addEventListener("click", function () { runStoryCmd("peace", 20); });
   document.getElementById("cmdBirth").addEventListener("click", function () { runStoryCmd("birth", 20); });
-  document.getElementById("cmdNuke").addEventListener("click", function () { runStoryCmd("nuke", 45); });
+  document.getElementById("cmdNuke").addEventListener("click", function () {
+    var mc = getCivById(storyCivId);
+    runStoryCmd("nuke", mc ? getNukeCpCost(mc) : 40);
+  });
+  document.getElementById("cmdSurrender").addEventListener("click", function () {
+    runStoryCmd("surrender", 0, true);
+  });
   document.getElementById("closeStoryEnd").addEventListener("click", function () { document.getElementById("storyEndModal").classList.remove("show"); });
   document.getElementById("btnStoryContinue").addEventListener("click", function () {
     document.getElementById("storyEndModal").classList.remove("show");
