@@ -1246,8 +1246,15 @@
       if (bEl.id === "cmdNuke" && mc) {
         cost = getNukeCpCost(mc);
         bEl.setAttribute("data-cost", String(cost));
+        var lSpan = bEl.querySelector("span:first-child");
         var cSpan = bEl.querySelector(".cost");
-        if (cSpan) cSpan.textContent = "∞ · ⚡" + cost;
+        if (!mc.hasNukeCap) {
+          if (lSpan) lSpan.textContent = "☢️ 핵 개발";
+          if (cSpan) cSpan.textContent = "최초 · ⚡" + cost;
+        } else {
+          if (lSpan) lSpan.textContent = "☢️ 핵 발사";
+          if (cSpan) cSpan.textContent = "∞ · ⚡" + cost;
+        }
       }
       var needsNuke = (bEl.id === "cmdNuke" && (!mc || mc.era < 5));
       if (bEl.id === "cmdBirth") bEl.style.display = noDoomMode ? "" : "none";
@@ -1396,6 +1403,7 @@
     c.nukeInit = true;
     var spec = REAL_NUKES[c.name];
     if (spec) {
+      c.hasNukeCap = true;
       c.nukes = spec.count;
       c.nukeRange = spec.range;
       c.nukePower = spec.power;
@@ -1403,6 +1411,7 @@
       c.nukeProg = 0;
     } else if (c.era >= 5) {
       var gii = GII_2026[c.name] || 28;
+      c.hasNukeCap = false;
       c.nukes = 0;
       c.nukeRange = gii >= 50 ? 600 : (gii >= 35 ? 360 : 200);
       c.nukePower = +(0.68 + (gii / 66.6) * 0.65).toFixed(2);
@@ -1905,12 +1914,21 @@
       return;
     }
     if (kind === "nuke" && !skipPicker) {
+      var nCost = getNukeCpCost(mc);
+      if (!mc.hasNukeCap) {
+        storyCP -= nCost; storyStats.cmds++;
+        mc.hasNukeCap = true;
+        mc.nukeNotified = true;
+        showToast("☢️ " + mc.name + " 자체 핵개발 성공! 이제 무제한 발사 가능! (⚡" + nCost + ")");
+        updateHud(); updateStoryHud();
+        return;
+      }
       if (nukeAimMode) {
         nukeAimMode = false; pendingNukeCost = 0;
         showToast("☢️ 핵 조준 취소");
         return;
       }
-      nukeAimMode = true; pendingNukeCost = getNukeCpCost(mc);
+      nukeAimMode = true; pendingNukeCost = nCost;
       showToast("🎯 지도에서 핵을 쏠 위치를 탭하세요! (∞ 무제한 · ⚡" + pendingNukeCost + ")");
       return;
     }
