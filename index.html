@@ -2977,7 +2977,7 @@
       var popBoost = popDensity > 2.2 ? Math.min(0.42, (popDensity - 2.2) * 0.08) : 0;
       var eraExpChance = Math.min(0.95, ([0.07, 0.16, 0.28, 0.40, 0.48, 0.54, 0.65][c.era] || 0.10) + popBoost + (warEnemyIds.length ? 0.28 : 0));
       var maxDist = Math.min(warEnemyIds.length ? 480 : 240, 12 + c.era * 16 + Math.floor(Math.sqrt(Math.max(1, c.tiles)) * 1.45));
-      var rayTries = Math.random() < eraExpChance ? (warEnemyIds.length ? 4 : (popDensity > 3.5 ? 3 : (c.era >= 3 ? 2 : 1))) : 0;
+      var rayTries = Math.random() < eraExpChance ? (warEnemyIds.length ? 1 : (popDensity > 3.5 ? 2 : 1)) : 0;
       for (var tTry = 0; tTry < rayTries; tTry++) {
         var ang;
         var aimedEnemy = null;
@@ -3065,11 +3065,11 @@
             var sRivalMult = (worldMode === "story") ? ((STORY_DIFFS[storyDiff] || STORY_DIFFS.normal).rivalMult || 1) : 1;
             var myEraPow = ERA_POW[c.era] * cRace.pow * getTechTierMult(c) * getWarPopPenalty(c) * myIqPow * myWarPop * (atWar ? 1.35 : 1) * ((worldMode === "story" && c.id !== storyCivId) ? sRivalMult : 1);
             var foeEraPow = ERA_POW[foe.era] * fRace.pow * getTechTierMult(foe) * foeIqPow * foeWarPop * ((worldMode === "story" && foe.id !== storyCivId) ? sRivalMult : 1);
-            if (Math.random() < (atWar ? 0.78 : 0.14) && myEraPow * (0.78 + Math.random() * 0.44) > foeEraPow * (0.78 + Math.random() * 0.44)) {
-              // Flip a decisive contiguous frontline patch during war so border lines visibly push forward!
-              var wr = atWar ? 5 : 1;
+            if (Math.random() < (atWar ? 0.22 : 0.10) && myEraPow * (0.78 + Math.random() * 0.44) > foeEraPow * (0.78 + Math.random() * 0.44)) {
+              // Realistic slow frontline grind — creeps tile by tile instead of sudden map sweeps!
+              var wr = 1;
               for (var wy = -wr; wy <= wr; wy++) for (var wx = -wr; wx <= wr; wx++) {
-                if (wx * wx + wy * wy > (atWar ? 28 : 2)) continue;
+                if (wx * wx + wy * wy > (atWar ? 2 : 1)) continue;
                 var wnx = ex + wx, wny = ey + wy;
                 if (!inBounds(wnx, wny)) continue;
                 var wnk = idx(wnx, wny);
@@ -3092,11 +3092,11 @@
                 ignite(ex, ey);
                 effects.push({ type: "ring", x: ex, y: ey, color: c.era >= 4 ? "#FB923C" : "#FDE047", rad: c.era >= 4 ? 7 : 4, life: 0.48 });
               }
-              // Only annex when the attacker genuinely OUTCLASSES the defender in power!
+              // Only annex once the defender is nearly completely overrun — no sudden whole-country swallow!
               var capD2 = (ex - foe.capX) * (ex - foe.capX) + (ey - foe.capY) * (ey - foe.capY);
               var isFoeStoryPlayer = (worldMode === "story" && foe.id === storyCivId);
-              var capTaken = atWar && capD2 <= 49 && myEraPow >= foeEraPow * (isFoeStoryPlayer ? 1.50 : 1.18) && (!isFoeStoryPlayer || c.era >= foe.era);
-              var smallAnnex = !isFoeStoryPlayer && foe.tiles <= 24 && myEraPow >= foeEraPow * 1.10;
+              var capTaken = atWar && capD2 <= 16 && foe.tiles <= 20 && myEraPow >= foeEraPow * (isFoeStoryPlayer ? 1.55 : 1.25) && (!isFoeStoryPlayer || c.era >= foe.era);
+              var smallAnnex = !isFoeStoryPlayer && foe.tiles <= 8 && myEraPow >= foeEraPow * 1.15;
               if (smallAnnex || capTaken) {
                 absorbCiv(c, foe);
               }
