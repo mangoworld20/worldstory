@@ -634,12 +634,10 @@
         var isSel = selCache[oo], isRad = radCache[oo];
         if (isEdge) {
           if (isSel) {
-            bData[p] = 255; bData[p + 1] = 255; bData[p + 2] = 255; bData[p + 3] = 252;
+            bData[p] = 255; bData[p + 1] = 255; bData[p + 2] = 255; bData[p + 3] = 220;
           } else {
-            bData[p] = 15;
-            bData[p + 1] = 23;
-            bData[p + 2] = 42;
-            bData[p + 3] = atlasMode ? 248 : 235;
+            bData[p] = rgb[0]; bData[p + 1] = rgb[1]; bData[p + 2] = rgb[2];
+            bData[p + 3] = atlasMode ? 152 : 88;
           }
         } else {
           bData[p] = isRad ? Math.min(255, Math.round(rgb[0] * 0.6 + 68)) : rgb[0];
@@ -1800,7 +1798,7 @@
     noDoomMode = true;
     modernRealPopMode = true;
     modernEndDone = false;
-    speed = 1; spIdx = 0; document.getElementById("speedBtn").textContent = "고정";
+    speed = 2; spIdx = 1; document.getElementById("speedBtn").textContent = "2× 고정";
     year = 2027;
     globalEra = 5;
     civs = []; units = []; movers = []; cities = [];
@@ -2000,7 +1998,7 @@
     storyCivId = -1; storyTargetId = -1; pendingCmd = null; storyEnded = false; storyCP = 0; doomsdayDone = false;
     noDoomMode = (mode === "endless");
     modernRealPopMode = false;
-    if (noDoomMode) { worldMode = "earth"; speed = 1; spIdx = 0; document.getElementById("speedBtn").textContent = "고정"; }
+    if (noDoomMode) { worldMode = "earth"; speed = 2; spIdx = 1; document.getElementById("speedBtn").textContent = "2× 고정"; }
     else { document.getElementById("speedBtn").textContent = speeds[spIdx] + "×"; }
     paused = false; document.getElementById("pauseBtn").textContent = "⏸";
     if (worldMode === "creative") {
@@ -3854,8 +3852,8 @@
           }
         }
       }
-      ctx.strokeStyle = atlasMode ? "rgba(15,23,42,0.94)" : "rgba(15,23,42,0.86)";
-      ctx.lineWidth = Math.max(1.0, Math.min(2.2, 0.9 + Math.log(Math.max(1, zoom)) * 0.24));
+      ctx.strokeStyle = atlasMode ? "rgba(15,23,42,0.88)" : "rgba(15,23,42,0.78)";
+      ctx.lineWidth = Math.max(0.45, Math.min(0.85, 0.45 + Math.log(Math.max(1, zoom)) * 0.08));
       ctx.lineCap = "round";
       ctx.stroke();
       ctx.restore();
