@@ -702,7 +702,7 @@
   var storyStats = { startYear: -10000, peakPop: 0, wars: 0, cmds: 0 };
   var tool = "inspect", selectedCivId = -1, nextCivId = 1, tickAccum = 0, toastTimer = 0, animT = 0;
 
-  var MAX_UNITS = 780, MAX_ANIMALS = 220, MAX_DRAGONS = 12;
+  var MAX_UNITS = 1150, MAX_ANIMALS = 220, MAX_DRAGONS = 12;
 
   function idx(x, y) { return y * GW + x; }
   function inBounds(x, y) { return x >= 0 && x < GW && y >= 0 && y < GH; }
@@ -1731,15 +1731,15 @@
           addCity(bx2, by2, cv2.id, 3, bi2 === 0 ? "factory" : (bi2 % 2 === 0 ? "bigHouse" : "house"));
         }
       }
-      // Moderate, lively human population scaled by real population tier (not overcrowded!)
+      // Human count scales smoothly by real population (sqrt curve: China/India ~24, USA ~20, Korea ~10, small nations 2~5)
       var initU = realM
-        ? (realM >= 150 ? 10 : (realM >= 50 ? 7 : (realM >= 15 ? 5 : 3)))
-        : Math.min(6, Math.max(2, Math.floor(cv2.pop / 600) + 2));
+        ? Math.max(2, Math.min(24, Math.round(Math.sqrt(realM) * 1.4)))
+        : Math.max(2, Math.min(8, Math.round(Math.sqrt(cv2.pop) * 0.35)));
       for (var ui2 = 0; ui2 < initU; ui2++) {
-        spawnUnit(cv2.capX + (Math.random() - 0.5) * 5, cv2.capY + (Math.random() - 0.5) * 5, cv2.id, true, "normal");
+        spawnUnit(cv2.capX + (Math.random() - 0.5) * 6, cv2.capY + (Math.random() - 0.5) * 6, cv2.id, true, "normal");
       }
     }
-    // Place all real-world regional major cities & extra bustling locals around them!
+    // Place all real-world regional major cities & bustling locals around them!
     for (var mcIdx = 0; mcIdx < REAL_MAJOR_CITIES.length; mcIdx++) {
       var mcRow = REAL_MAJOR_CITIES[mcIdx];
       var mcCiv = civByName[mcRow[0]];
@@ -1747,7 +1747,7 @@
       var mcPt = lonLatToTile(mcRow[1], mcRow[2]);
       var mcSpot = findLandNear(mcPt.x, mcPt.y) || mcPt;
       addCity(mcSpot.x, mcSpot.y, mcCiv.id, mcRow[3] === "factory" ? 4 : 3, mcRow[3]);
-      if (units.length < MAX_UNITS - 60 && Math.random() < 0.55) {
+      if (units.length < MAX_UNITS - 40) {
         spawnUnit(mcSpot.x + (Math.random() - 0.5) * 3, mcSpot.y + (Math.random() - 0.5) * 3, mcCiv.id, false, "normal");
       }
     }
