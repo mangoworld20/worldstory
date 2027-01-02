@@ -3249,7 +3249,12 @@
       var mv = movers[m]; mv.x += mv.vx; mv.y += mv.vy; mv.life--;
       if (mv.life <= 0 || mv.x < 0 || mv.x >= GW || mv.y < 0 || mv.y >= GH) { movers.splice(m, 1); continue; }
       var mx = Math.floor(mv.x), my = Math.floor(mv.y);
-      if (inBounds(mx, my) && isWalkable(terrain[idx(mx, my)]) && mv.life < 126 && !mv.invaded) {
+      var onLandNow = inBounds(mx, my) && isWalkable(terrain[idx(mx, my)]);
+      // Keep ships strictly on water (never sail across continents!)
+      if (!mv.plane && onLandNow && (mv.invaded || mv.life >= 126)) {
+        movers.splice(m, 1); continue;
+      }
+      if (onLandNow && mv.life < 126 && !mv.invaded) {
         var sc = getCivById(mv.civId);
         if (sc && sc.alive) {
           var mk = idx(mx, my), lo = owner[mk];
@@ -4232,27 +4237,32 @@
         ctx.beginPath(); ctx.arc(-ms * 0.42, ms * 0.75, Math.max(1.0, ms * 0.09), 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       } else {
-        // Water wake ripple
-        ctx.strokeStyle = "rgba(186,230,253,0.45)"; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(mx - mv.vx * 4, my + ms * 0.28); ctx.lineTo(mx, my + ms * 0.24); ctx.stroke();
+        // Water wake ripple + ship facing actual sailing direction!
+        var facing = mv.vx < 0 ? -1 : 1;
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.scale(facing, 1);
+        ctx.strokeStyle = "rgba(186,230,253,0.48)"; ctx.lineWidth = Math.max(0.8, ts * 0.25);
+        ctx.beginPath(); ctx.moveTo(-ms * 1.15, ms * 0.26); ctx.lineTo(-ms * 0.45, ms * 0.24); ctx.stroke();
         // Hull (wooden ship -> steel vessel in Industrial/Modern)
         ctx.fillStyle = mv.era >= 4 ? "#475569" : "#78350F";
         ctx.beginPath();
-        ctx.moveTo(mx - ms * 0.72, my - ms * 0.08);
-        ctx.lineTo(mx + ms * 0.78, my - ms * 0.08);
-        ctx.lineTo(mx + ms * 0.52, my + ms * 0.32);
-        ctx.lineTo(mx - ms * 0.55, my + ms * 0.32);
+        ctx.moveTo(-ms * 0.72, -ms * 0.08);
+        ctx.lineTo(ms * 0.78, -ms * 0.08);
+        ctx.lineTo(ms * 0.52, ms * 0.32);
+        ctx.lineTo(-ms * 0.55, ms * 0.32);
         ctx.closePath(); ctx.fill();
         // Mast + billowing sail / smokestack
         if (mv.era >= 4) {
-          ctx.fillStyle = "#E2E8F0"; ctx.fillRect(mx - ms * 0.25, my - ms * 0.42, ms * 0.52, ms * 0.34);
-          ctx.fillStyle = "#EF4444"; ctx.fillRect(mx - ms * 0.05, my - ms * 0.72, ms * 0.2, ms * 0.3);
+          ctx.fillStyle = "#E2E8F0"; ctx.fillRect(-ms * 0.25, -ms * 0.42, ms * 0.52, ms * 0.34);
+          ctx.fillStyle = "#EF4444"; ctx.fillRect(-ms * 0.05, -ms * 0.72, ms * 0.2, ms * 0.3);
         } else {
           ctx.fillStyle = "#FEF3C7";
-          ctx.beginPath(); ctx.moveTo(mx, my - ms * 1.05); ctx.lineTo(mx - ms * 0.42, my - ms * 0.1); ctx.lineTo(mx + ms * 0.44, my - ms * 0.1); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(0, -ms * 1.05); ctx.lineTo(-ms * 0.42, -ms * 0.1); ctx.lineTo(ms * 0.44, -ms * 0.1); ctx.closePath(); ctx.fill();
           ctx.fillStyle = mv.color || "#38BDF8";
-          ctx.fillRect(mx - 1, my - ms * 1.2, ms * 0.38, ms * 0.2);
+          ctx.fillRect(-1, -ms * 1.2, ms * 0.38, ms * 0.2);
         }
+        ctx.restore();
       }
     }
     } // end !atlasMode before nation badges
@@ -4476,19 +4486,35 @@
           continue;
         }
         var mProg = Math.min(mMaxP, rawP);
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, ef.life * 1.4);
-        ctx.strokeStyle = ef.intercepted ? "#38BDF8" : "rgba(251,146,60,0.85)";
-        ctx.lineWidth = 2.4;
-        ctx.setLineDash([6, 4]);
-        ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo(mMidX, mMidY, mtx, mty); ctx.stroke();
-        ctx.setLineDash([]);
         var mxp = (1 - mProg) * (1 - mProg) * ex + 2 * (1 - mProg) * mProg * mMidX + mProg * mProg * mtx;
         var myp = (1 - mProg) * (1 - mProg) * ey + 2 * (1 - mProg) * mProg * mMidY + mProg * mProg * mty;
+        // Tangent angle along Bezier arc so rocket points forward!
+        var dmx = 2 * (1 - mProg) * (mMidX - ex) + 2 * mProg * (mtx - mMidX);
+        var dmy = 2 * (1 - mProg) * (mMidY - ey) + 2 * mProg * (mty - mMidY);
+        var mangM = Math.atan2(dmy, dmx);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, ef.life * 1.5);
+        // Clean partial smoke trail strictly from launch point to current missile position
+        ctx.strokeStyle = ef.intercepted ? "rgba(56,189,248,0.65)" : "rgba(251,146,60,0.65)";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        var stepsM = 12;
+        for (var sm = 0; sm <= stepsM; sm++) {
+          var tt = mProg * (sm / stepsM);
+          var sxM = (1 - tt) * (1 - tt) * ex + 2 * (1 - tt) * tt * mMidX + tt * tt * mtx;
+          var syM = (1 - tt) * (1 - tt) * ey + 2 * (1 - tt) * tt * mMidY + tt * tt * mty;
+          if (sm === 0) ctx.moveTo(sxM, syM); else ctx.lineTo(sxM, syM);
+        }
+        ctx.stroke();
+        // Oriented missile silhouette + bright exhaust flame
+        ctx.translate(mxp, myp);
+        ctx.rotate(mangM);
         ctx.fillStyle = "#FEF08A";
-        ctx.beginPath(); ctx.arc(mxp, myp, 4.0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(-9, -2); ctx.lineTo(-9, 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#F8FAFC";
+        ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, -2.2); ctx.lineTo(-4, 2.2); ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#EF4444";
-        ctx.beginPath(); ctx.arc(mxp, myp, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(2, -1.6); ctx.lineTo(2, 1.6); ctx.closePath(); ctx.fill();
         ctx.restore();
       } else {
         var rNow = Math.min(72, (1 - ef.life) * Math.max(14, ts * ef.rad));
