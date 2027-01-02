@@ -1322,6 +1322,40 @@
     var ratio = Math.min(1.0, Math.max(0.05, (c.pop || 1) / Math.max(1, c.peakPop)));
     return ratio >= 0.92 ? 1.0 : Math.max(0.35, Math.pow(ratio, 0.78));
   }
+  // Official Global Firepower 2026 PowerIndex (top 34 nations; lower = stronger conventional military)
+  var GFP_2026 = {
+    "미국": [0.0741, 1], "러시아": [0.0791, 2], "중국": [0.0919, 3], "인도": [0.1346, 4], "대한민국": [0.1642, 5],
+    "프랑스": [0.1798, 6], "일본": [0.1876, 7], "영국": [0.1881, 8], "튀르키예": [0.1975, 9], "이탈리아": [0.2211, 10],
+    "브라질": [0.2374, 11], "독일": [0.2463, 12], "인도네시아": [0.2582, 13], "파키스탄": [0.2626, 14], "이스라엘": [0.2707, 15],
+    "이란": [0.3199, 16], "호주": [0.3208, 17], "스페인": [0.3247, 18], "이집트": [0.3651, 19], "우크라이나": [0.3691, 20],
+    "폴란드": [0.3891, 21], "대만": [0.3927, 22], "베트남": [0.4066, 23], "태국": [0.4458, 24], "사우디아라비아": [0.4473, 25],
+    "스웨덴": [0.4834, 26], "알제리": [0.4849, 27], "캐나다": [0.5269, 28], "싱가포르": [0.5272, 29], "그리스": [0.5484, 30],
+    "북한": [0.5933, 31], "아르헨티나": [0.5983, 32], "나이지리아": [0.6097, 33], "네덜란드": [0.6142, 34]
+  };
+  // Official IMF WEO Oct 2026 Nominal GDP 2027 projections (trillions USD)
+  var GDP_2027 = {
+    "미국": 34.44, "중국": 22.94, "독일": 5.66, "인도": 4.52, "영국": 4.49, "일본": 4.47, "프랑스": 3.65,
+    "브라질": 2.80, "이탈리아": 2.77, "러시아": 2.68, "캐나다": 2.63, "대한민국": 2.54, "멕시코": 2.31,
+    "호주": 2.22, "스페인": 2.19, "튀르키예": 1.95, "인도네시아": 1.61, "네덜란드": 1.48, "사우디아라비아": 1.43,
+    "폴란드": 1.21, "스위스": 1.16, "대만": 1.02, "벨기에": 0.77, "아르헨티나": 0.77, "이스라엘": 0.75,
+    "스웨덴": 0.75, "아일랜드": 0.71, "싱가포르": 0.71, "아랍에미리트": 0.66, "노르웨이": 0.65
+  };
+  function getGfpMult(c) {
+    if (!c || c.era < 5) return 1.0;
+    var row = GFP_2026[c.name];
+    if (!row) return 0.72;
+    return Math.max(0.75, Math.min(2.15, +(2.08 - row[0] * 1.95).toFixed(2)));
+  }
+  function getGfpBadge(c) {
+    if (!c || c.era < 5) return "";
+    var row = GFP_2026[c.name];
+    return row ? (" · 🛡️ GFP #" + row[1] + " (" + row[0].toFixed(4) + ")") : "";
+  }
+  function getGdpBadge(c) {
+    if (!c || c.era < 5) return "";
+    var g = GDP_2027[c.name];
+    return g ? (" · 💰 GDP $" + g.toFixed(2) + "조") : "";
+  }
   function getTechTierMult(c) {
     if (!c) return 1.0;
     var score = GII_2026[c.name];
@@ -2344,9 +2378,9 @@
       for (var lc = 0; lc < units.length; lc++) if (units[lc].civId === c.id) livingCount++;
       var popPerDisp = Math.max(1, c.pop / Math.max(1, livingCount));
       var cPowR = (RACE_STATS[c.race || "human"] || RACE_STATS.human).pow;
-      var cCombat = Math.round(ERA_POW[c.era] * cPowR * getTechTierMult(c) * getWarPopPenalty(c) * (c.iqMult > 1 ? 1.6 : 1.0) * Math.sqrt(Math.max(10, c.pop) / 40) * 10);
+      var cCombat = Math.round(ERA_POW[c.era] * cPowR * getTechTierMult(c) * getGfpMult(c) * getWarPopPenalty(c) * (c.iqMult > 1 ? 1.6 : 1.0) * Math.sqrt(Math.max(10, c.pop) / 40) * 10);
       var hBadge = c.harvest === "bumper" ? " · 🌾 풍년" : (c.harvest === "famine" ? " · 🥀 흉년" : "");
-      document.getElementById("nMeta").textContent = "인구 " + fmtHistPop(c.pop) + " (1명≈" + fmtHistPop(popPerDisp) + ") · ⚔️ 국력 " + cCombat + getTechTierLabel(c) + getTfrBadge(c) + getNukeBadge(c) + " · 🌾 식량 " + Math.round(c.food || 0) + hBadge + " · 영토 " + c.tiles + "칸" + (c.era >= ERAS.length - 1 ? " · 최고 시대" : " · 역사 따라 발전 / 🧠 +1시대") + "\n" + ERAS[c.era].desc + dip;
+      document.getElementById("nMeta").textContent = "인구 " + fmtHistPop(c.pop) + " (1명≈" + fmtHistPop(popPerDisp) + ") · ⚔️ 국력 " + cCombat + getGfpBadge(c) + getGdpBadge(c) + getTechTierLabel(c) + getTfrBadge(c) + getNukeBadge(c) + " · 🌾 식량 " + Math.round(c.food || 0) + hBadge + " · 영토 " + c.tiles + "칸" + (c.era >= ERAS.length - 1 ? " · 최고 시대" : " · 역사 따라 발전 / 🧠 +1시대") + "\n" + ERAS[c.era].desc + dip;
       var curReq = ERAS[c.era].techReq, nextReq = c.era < ERAS.length - 1 ? ERAS[c.era + 1].techReq : curReq + 1;
       document.getElementById("nTech").style.width = (c.era >= ERAS.length - 1 ? 100 : Math.min(100, Math.max(0, ((c.tech - curReq) / (nextReq - curReq)) * 100))) + "%";
     } else pop.classList.remove("show");
@@ -2508,8 +2542,8 @@
           if (ca && cb && !ca.allyWith[ub.civId]) {
             var ra = RACE_STATS[ua.kind] ? RACE_STATS[ua.kind].pow : 1;
             var rb = RACE_STATS[ub.kind] ? RACE_STATS[ub.kind].pow : 1;
-            var pa = ERA_POW[ca.era] * ra * getTechTierMult(ca) * (ca.iqMult > 1 ? 1.6 : 1) * (ua.kind === "giant" ? 2.4 : 1);
-            var pb = ERA_POW[cb.era] * rb * getTechTierMult(cb) * (cb.iqMult > 1 ? 1.6 : 1) * (ub.kind === "giant" ? 2.4 : 1);
+            var pa = ERA_POW[ca.era] * ra * getTechTierMult(ca) * getGfpMult(ca) * (ca.iqMult > 1 ? 1.6 : 1) * (ua.kind === "giant" ? 2.4 : 1);
+            var pb = ERA_POW[cb.era] * rb * getTechTierMult(cb) * getGfpMult(cb) * (cb.iqMult > 1 ? 1.6 : 1) * (ub.kind === "giant" ? 2.4 : 1);
             ua.hp -= 3.2 * pb * dt;
             ub.hp -= 3.2 * pa * dt;
             // Winning clash immediately shifts the exact tile under the losing unit (live breathing borders!)
@@ -3104,8 +3138,8 @@
             var myWarPop = Math.sqrt(Math.max(10, c.pop) / 40);
             var foeWarPop = Math.sqrt(Math.max(10, foe.pop) / 40);
             var sRivalMult = (worldMode === "story") ? ((STORY_DIFFS[storyDiff] || STORY_DIFFS.normal).rivalMult || 1) : 1;
-            var myEraPow = ERA_POW[c.era] * cRace.pow * getTechTierMult(c) * getWarPopPenalty(c) * myIqPow * myWarPop * (atWar ? 1.35 : 1) * ((worldMode === "story" && c.id !== storyCivId) ? sRivalMult : 1);
-            var foeEraPow = ERA_POW[foe.era] * fRace.pow * getTechTierMult(foe) * foeIqPow * foeWarPop * ((worldMode === "story" && foe.id !== storyCivId) ? sRivalMult : 1);
+            var myEraPow = ERA_POW[c.era] * cRace.pow * getTechTierMult(c) * getGfpMult(c) * getWarPopPenalty(c) * myIqPow * myWarPop * (atWar ? 1.35 : 1) * ((worldMode === "story" && c.id !== storyCivId) ? sRivalMult : 1);
+            var foeEraPow = ERA_POW[foe.era] * fRace.pow * getTechTierMult(foe) * getGfpMult(foe) * foeIqPow * foeWarPop * ((worldMode === "story" && foe.id !== storyCivId) ? sRivalMult : 1);
             if (Math.random() < (atWar ? 0.22 : 0.10) && myEraPow * (0.78 + Math.random() * 0.44) > foeEraPow * (0.78 + Math.random() * 0.44)) {
               // Realistic slow frontline grind — creeps tile by tile instead of sudden map sweeps!
               var wr = 1;
