@@ -1826,7 +1826,7 @@
     noDoomMode = true;
     modernRealPopMode = true;
     modernEndDone = false;
-    speed = 2; spIdx = 1; document.getElementById("speedBtn").textContent = "2× 고정";
+    speed = 1; spIdx = 0; document.getElementById("speedBtn").textContent = "고정";
     year = 2027;
     globalEra = 5;
     civs = []; units = []; movers = []; cities = [];
@@ -2048,7 +2048,7 @@
     storyCivId = -1; storyTargetId = -1; pendingCmd = null; storyEnded = false; storyCP = 0; doomsdayDone = false;
     noDoomMode = (mode === "endless");
     modernRealPopMode = false;
-    if (noDoomMode) { worldMode = "earth"; speed = 2; spIdx = 1; document.getElementById("speedBtn").textContent = "2× 고정"; }
+    if (noDoomMode) { worldMode = "earth"; speed = 1; spIdx = 0; document.getElementById("speedBtn").textContent = "고정"; }
     else { document.getElementById("speedBtn").textContent = speeds[spIdx] + "×"; }
     paused = false; document.getElementById("pauseBtn").textContent = "⏸";
     if (worldMode === "creative") {
@@ -3101,7 +3101,7 @@
       var popBoost = popDensity > 2.2 ? Math.min(0.42, (popDensity - 2.2) * 0.08) : 0;
       var eraExpChance = Math.min(0.95, ([0.07, 0.16, 0.28, 0.40, 0.48, 0.54, 0.65][c.era] || 0.10) + popBoost + (warEnemyIds.length ? 0.28 : 0));
       var maxDist = Math.min(warEnemyIds.length ? 480 : 240, 12 + c.era * 16 + Math.floor(Math.sqrt(Math.max(1, c.tiles)) * 1.45));
-      var rayTries = Math.random() < eraExpChance ? (warEnemyIds.length ? Math.min(4, Math.max(2, warEnemyIds.length * 2)) : (popDensity > 3.5 ? 2 : 1)) : 0;
+      var rayTries = Math.random() < eraExpChance ? (warEnemyIds.length ? Math.min(4, warEnemyIds.length) : (popDensity > 3.5 ? 2 : 1)) : 0;
       for (var tTry = 0; tTry < rayTries; tTry++) {
         var ang;
         var aimedEnemy = null;
