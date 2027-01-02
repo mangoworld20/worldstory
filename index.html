@@ -702,7 +702,7 @@
   var storyStats = { startYear: -10000, peakPop: 0, wars: 0, cmds: 0 };
   var tool = "inspect", selectedCivId = -1, nextCivId = 1, tickAccum = 0, toastTimer = 0, animT = 0;
 
-  var MAX_UNITS = 420, MAX_ANIMALS = 220, MAX_DRAGONS = 12;
+  var MAX_UNITS = 780, MAX_ANIMALS = 220, MAX_DRAGONS = 12;
 
   function idx(x, y) { return y * GW + x; }
   function inBounds(x, y) { return x >= 0 && x < GW && y >= 0 && y < GH; }
@@ -934,7 +934,7 @@
 
   function addCity(x, y, civId, level, kind) {
     var k = idx(x, y);
-    if (bldTile[k] === 0 && cities.length < 320) {
+    if (bldTile[k] === 0 && cities.length < 900) {
       cities.push({ x: x, y: y, civId: civId, kind: kind || "house" });
     } else if (kind === "capital") {
       for (var ci = 0; ci < cities.length; ci++) {
@@ -1665,8 +1665,55 @@
       "파나마": 4.6, "크로아티아": 3.8, "조지아": 3.8, "몽골": 3.6, "우루과이": 3.4, "나미비아": 3.1,
       "리투아니아": 2.9, "보츠와나": 2.6, "라트비아": 1.9, "에스토니아": 1.4, "아이슬란드": 0.4
     };
+    // Real-world major regional cities placed by exact lat/lon so nations look genuinely populated!
+    var REAL_MAJOR_CITIES = [
+      // South Korea
+      ["대한민국",129.07,35.18,"factory"],["대한민국",126.70,37.46,"factory"],["대한민국",128.60,35.87,"bigHouse"],
+      ["대한민국",127.38,36.35,"bigHouse"],["대한민국",126.85,35.16,"bigHouse"],["대한민국",129.31,35.54,"factory"],["대한민국",126.53,33.50,"house"],
+      // North Korea
+      ["북한",127.53,39.92,"factory"],["북한",129.78,41.79,"bigHouse"],["북한",127.45,39.15,"house"],["북한",124.40,40.10,"house"],
+      // Japan
+      ["일본",135.50,34.69,"factory"],["일본",136.91,35.18,"factory"],["일본",141.35,43.06,"bigHouse"],
+      ["일본",130.40,33.59,"bigHouse"],["일본",139.64,35.44,"factory"],["일본",140.87,38.27,"bigHouse"],["일본",132.46,34.40,"bigHouse"],
+      // China
+      ["중국",121.47,31.23,"factory"],["중국",113.26,23.13,"factory"],["중국",114.06,22.54,"factory"],["중국",106.55,29.56,"bigHouse"],
+      ["중국",104.07,30.57,"bigHouse"],["중국",114.31,30.59,"factory"],["중국",108.94,34.34,"bigHouse"],["중국",126.64,45.75,"bigHouse"],
+      ["중국",117.20,39.08,"factory"],["중국",118.79,32.06,"bigHouse"],["중국",120.15,30.27,"factory"],["중국",123.43,41.80,"factory"],
+      ["중국",112.94,28.23,"bigHouse"],["중국",102.83,24.88,"bigHouse"],["중국",87.62,43.83,"house"],["중국",119.30,26.07,"bigHouse"],
+      // USA
+      ["미국",-74.01,40.71,"factory"],["미국",-118.24,34.05,"factory"],["미국",-87.63,41.88,"factory"],["미국",-95.37,29.76,"factory"],
+      ["미국",-122.42,37.77,"factory"],["미국",-122.33,47.61,"factory"],["미국",-80.19,25.76,"bigHouse"],["미국",-96.80,32.78,"bigHouse"],
+      ["미국",-84.39,33.75,"bigHouse"],["미국",-71.06,42.36,"bigHouse"],["미국",-104.99,39.74,"bigHouse"],["미국",-112.07,33.45,"bigHouse"],
+      ["미국",-115.14,36.17,"house"],["미국",-83.05,42.33,"factory"],["미국",-75.17,39.95,"bigHouse"],["미국",-157.86,21.31,"house"],
+      // Russia
+      ["러시아",30.34,59.93,"factory"],["러시아",82.93,55.01,"bigHouse"],["러시아",60.61,56.84,"factory"],
+      ["러시아",131.89,43.12,"factory"],["러시아",49.11,55.83,"bigHouse"],["러시아",92.87,56.01,"house"],["러시아",104.28,52.29,"house"],
+      // India
+      ["인도",72.88,19.08,"factory"],["인도",77.59,12.97,"factory"],["인도",88.36,22.57,"bigHouse"],
+      ["인도",80.27,13.08,"factory"],["인도",78.49,17.39,"bigHouse"],["인도",72.57,23.02,"bigHouse"],["인도",73.86,18.52,"bigHouse"],
+      // Europe
+      ["영국",-2.24,53.48,"factory"],["영국",-3.19,55.95,"bigHouse"],["영국",-1.90,52.49,"bigHouse"],
+      ["프랑스",5.37,43.30,"bigHouse"],["프랑스",4.83,45.76,"factory"],["프랑스",1.44,43.60,"bigHouse"],
+      ["독일",11.58,48.14,"factory"],["독일",9.99,53.55,"factory"],["독일",8.68,50.11,"factory"],["독일",6.96,50.94,"bigHouse"],
+      ["이탈리아",9.19,45.46,"factory"],["이탈리아",14.27,40.85,"bigHouse"],["이탈리아",7.69,45.07,"factory"],
+      ["스페인",2.17,41.39,"factory"],["스페인",-5.98,37.39,"bigHouse"],["스페인",-0.38,39.47,"bigHouse"],
+      ["폴란드",19.94,50.06,"bigHouse"],["폴란드",18.65,54.35,"bigHouse"],["우크라이나",36.23,49.99,"bigHouse"],["우크라이나",30.72,46.48,"bigHouse"],
+      ["튀르키예",28.98,41.01,"factory"],["튀르키예",27.14,38.42,"bigHouse"],["튀르키예",35.33,37.00,"house"],
+      // Rest of Asia / Oceania / Americas / Middle East / Africa
+      ["베트남",106.63,10.82,"factory"],["태국",98.99,18.79,"house"],["인도네시아",112.75,-7.25,"factory"],["인도네시아",98.67,3.59,"bigHouse"],
+      ["말레이시아",100.34,5.41,"bigHouse"],["필리핀",123.89,10.32,"bigHouse"],["대만",120.30,22.63,"factory"],["대만",120.67,24.15,"bigHouse"],
+      ["호주",151.21,-33.87,"factory"],["호주",144.96,-37.81,"factory"],["호주",153.03,-27.47,"bigHouse"],["호주",115.86,-31.95,"bigHouse"],
+      ["캐나다",-79.38,43.65,"factory"],["캐나다",-123.12,49.28,"bigHouse"],["캐나다",-73.57,45.50,"bigHouse"],["캐나다",-114.07,51.04,"bigHouse"],
+      ["브라질",-46.63,-23.55,"factory"],["브라질",-43.17,-22.91,"bigHouse"],["브라질",-38.54,-3.73,"bigHouse"],["브라질",-51.22,-30.03,"bigHouse"],
+      ["아르헨티나",-64.19,-31.42,"bigHouse"],["아르헨티나",-60.65,-32.95,"bigHouse"],
+      ["멕시코",-100.32,25.69,"factory"],["멕시코",-103.35,20.66,"bigHouse"],
+      ["이집트",29.92,31.20,"bigHouse"],["나이지리아",3.38,6.52,"factory"],["남아프리카 공화국",28.05,-26.20,"factory"],["남아프리카 공화국",18.42,-33.92,"bigHouse"],
+      ["사우디아라비아",39.19,21.49,"factory"],["아랍에미리트",55.27,25.20,"factory"],["이란",51.67,32.65,"bigHouse"]
+    ];
+    var civByName = {};
     for (var cIdx = 0; cIdx < alive.length; cIdx++) {
       var cv2 = alive[cIdx];
+      civByName[cv2.name] = cv2;
       cv2.tiles = Math.max(1, tileCnt[cv2.id] || 0);
       var realM = REAL_POP_2027[cv2.name];
       // Exact scale in AD 2027 modern mode: 1 sim pop unit = 100,000 people (10만명)
@@ -1674,19 +1721,34 @@
       cv2.food = Math.round(Math.max(100, cv2.pop * 0.65));
       // Initialize real nuclear arsenal for modern states!
       if (cv2.era >= 5) initNukes(cv2);
-      // Immediately populate capitals, cities, factories & troops so AD 2027 looks ALIVE on frame 1!
+      // Immediately populate capitals, regional cities & troops scaled to real country size!
       addCity(cv2.capX, cv2.capY, cv2.id, 4, "capital");
-      var extraB = Math.min(4, Math.max(1, Math.floor(cv2.tiles / 280)));
+      var extraB = Math.min(3, Math.max(1, Math.floor(cv2.tiles / 420)));
       for (var bi2 = 0; bi2 < extraB; bi2++) {
-        var bx2 = cv2.capX + Math.round((Math.random() - 0.5) * 14);
-        var by2 = cv2.capY + Math.round((Math.random() - 0.5) * 10);
+        var bx2 = cv2.capX + Math.round((Math.random() - 0.5) * 16);
+        var by2 = cv2.capY + Math.round((Math.random() - 0.5) * 12);
         if (inBounds(bx2, by2) && isWalkable(terrain[idx(bx2, by2)])) {
           addCity(bx2, by2, cv2.id, 3, bi2 === 0 ? "factory" : (bi2 % 2 === 0 ? "bigHouse" : "house"));
         }
       }
-      var initU = Math.min(6, Math.max(2, Math.floor(cv2.pop / 900) + 2));
+      // Moderate, lively human population scaled by real population tier (not overcrowded!)
+      var initU = realM
+        ? (realM >= 150 ? 10 : (realM >= 50 ? 7 : (realM >= 15 ? 5 : 3)))
+        : Math.min(6, Math.max(2, Math.floor(cv2.pop / 600) + 2));
       for (var ui2 = 0; ui2 < initU; ui2++) {
-        spawnUnit(cv2.capX + (Math.random() - 0.5) * 4, cv2.capY + (Math.random() - 0.5) * 4, cv2.id, true, "normal");
+        spawnUnit(cv2.capX + (Math.random() - 0.5) * 5, cv2.capY + (Math.random() - 0.5) * 5, cv2.id, true, "normal");
+      }
+    }
+    // Place all real-world regional major cities & extra bustling locals around them!
+    for (var mcIdx = 0; mcIdx < REAL_MAJOR_CITIES.length; mcIdx++) {
+      var mcRow = REAL_MAJOR_CITIES[mcIdx];
+      var mcCiv = civByName[mcRow[0]];
+      if (!mcCiv) continue;
+      var mcPt = lonLatToTile(mcRow[1], mcRow[2]);
+      var mcSpot = findLandNear(mcPt.x, mcPt.y) || mcPt;
+      addCity(mcSpot.x, mcSpot.y, mcCiv.id, mcRow[3] === "factory" ? 4 : 3, mcRow[3]);
+      if (units.length < MAX_UNITS - 60 && Math.random() < 0.55) {
+        spawnUnit(mcSpot.x + (Math.random() - 0.5) * 3, mcSpot.y + (Math.random() - 0.5) * 3, mcCiv.id, false, "normal");
       }
     }
     bDirty = true;
@@ -2905,14 +2967,26 @@
         }
       }
       // Contiguous frontier expansion — grows smoothly outward from capital (no speckles!)
-      // Population pressure automatically diffuses people outward into empty unclaimed land!
+      // When AT WAR, aim most rays directly toward the active enemy capital AND allow amphibious crossings!
+      var warEnemyIds = [];
+      for (var wE in c.warWith) {
+        var wEc = getCivById(Number(wE));
+        if (wEc && wEc.alive) warEnemyIds.push(wEc);
+      }
       var popDensity = c.pop / Math.max(1, c.tiles);
       var popBoost = popDensity > 2.2 ? Math.min(0.42, (popDensity - 2.2) * 0.08) : 0;
-      var eraExpChance = Math.min(0.95, ([0.07, 0.16, 0.28, 0.40, 0.48, 0.54, 0.65][c.era] || 0.10) + popBoost);
-      var maxDist = Math.min(240, 12 + c.era * 16 + Math.floor(Math.sqrt(Math.max(1, c.tiles)) * 1.45));
-      var rayTries = Math.random() < eraExpChance ? (popDensity > 3.5 ? 3 : (c.era >= 3 ? 2 : 1)) : 0;
+      var eraExpChance = Math.min(0.95, ([0.07, 0.16, 0.28, 0.40, 0.48, 0.54, 0.65][c.era] || 0.10) + popBoost + (warEnemyIds.length ? 0.28 : 0));
+      var maxDist = Math.min(warEnemyIds.length ? 480 : 240, 12 + c.era * 16 + Math.floor(Math.sqrt(Math.max(1, c.tiles)) * 1.45));
+      var rayTries = Math.random() < eraExpChance ? (warEnemyIds.length ? 4 : (popDensity > 3.5 ? 3 : (c.era >= 3 ? 2 : 1))) : 0;
       for (var tTry = 0; tTry < rayTries; tTry++) {
-        var ang = Math.random() * Math.PI * 2;
+        var ang;
+        var aimedEnemy = null;
+        if (warEnemyIds.length && Math.random() < 0.72) {
+          aimedEnemy = warEnemyIds[Math.floor(Math.random() * warEnemyIds.length)];
+          ang = Math.atan2(aimedEnemy.capY - c.capY, aimedEnemy.capX - c.capX) + (Math.random() - 0.5) * 0.55;
+        } else {
+          ang = Math.random() * Math.PI * 2;
+        }
         var dxR = Math.cos(ang), dyR = Math.sin(ang);
         var ex = -1, ey = -1, ek = -1, o = -1, foundFrontier = false;
         for (var dist = 1; dist <= maxDist; dist++) {
@@ -2924,6 +2998,7 @@
             if ((rt === T_WATER || rt === T_DEEP) && c.era >= 1 && movers.length < 55 && Math.random() < 0.08) {
               movers.push({ x: rx, y: ry, vx: dxR * 1.6, vy: dyR * 1.2, life: 140, civId: c.id, color: c.color, era: c.era, invaded: false, plane: c.era >= 5 && Math.random() < 0.35 });
             }
+            if (aimedEnemy) continue; // war invasion rays cross water/mountains!
             break;
           }
           if (owner[rk] !== c.id) {
@@ -2990,11 +3065,11 @@
             var sRivalMult = (worldMode === "story") ? ((STORY_DIFFS[storyDiff] || STORY_DIFFS.normal).rivalMult || 1) : 1;
             var myEraPow = ERA_POW[c.era] * cRace.pow * getTechTierMult(c) * getWarPopPenalty(c) * myIqPow * myWarPop * (atWar ? 1.35 : 1) * ((worldMode === "story" && c.id !== storyCivId) ? sRivalMult : 1);
             var foeEraPow = ERA_POW[foe.era] * fRace.pow * getTechTierMult(foe) * foeIqPow * foeWarPop * ((worldMode === "story" && foe.id !== storyCivId) ? sRivalMult : 1);
-            if (Math.random() < (atWar ? 0.68 : 0.14) && myEraPow * (0.78 + Math.random() * 0.44) > foeEraPow * (0.78 + Math.random() * 0.44)) {
-              // Flip a decisive contiguous frontline patch during war!
-              var wr = atWar ? 2 : 1;
+            if (Math.random() < (atWar ? 0.78 : 0.14) && myEraPow * (0.78 + Math.random() * 0.44) > foeEraPow * (0.78 + Math.random() * 0.44)) {
+              // Flip a decisive contiguous frontline patch during war so border lines visibly push forward!
+              var wr = atWar ? 5 : 1;
               for (var wy = -wr; wy <= wr; wy++) for (var wx = -wr; wx <= wr; wx++) {
-                if (wx * wx + wy * wy > (atWar ? 6 : 2)) continue;
+                if (wx * wx + wy * wy > (atWar ? 28 : 2)) continue;
                 var wnx = ex + wx, wny = ey + wy;
                 if (!inBounds(wnx, wny)) continue;
                 var wnk = idx(wnx, wny);
@@ -3002,6 +3077,15 @@
                   owner[wnk] = c.id; c.tiles++; foe.tiles = Math.max(0, foe.tiles - 1);
                 }
               }
+              // Transfer any cities inside newly captured territory to the conquering nation!
+              for (var cti = 0; cti < cities.length; cti++) {
+                var ctObj = cities[cti];
+                if (ctObj.civId === foe.id && owner[idx(ctObj.x, ctObj.y)] === c.id) {
+                  ctObj.civId = c.id;
+                  if (ctObj.kind === "capital") ctObj.kind = "bigHouse";
+                }
+              }
+              bDirty = true;
               foe.pop = Math.max(0, foe.pop - (atWar ? (6 + foe.pop * 0.015) : 2.5));
               destroyInRadius(ex, ey, 2, false);
               if (atWar) {
@@ -3011,8 +3095,8 @@
               // Only annex when the attacker genuinely OUTCLASSES the defender in power!
               var capD2 = (ex - foe.capX) * (ex - foe.capX) + (ey - foe.capY) * (ey - foe.capY);
               var isFoeStoryPlayer = (worldMode === "story" && foe.id === storyCivId);
-              var capTaken = atWar && capD2 <= 25 && myEraPow >= foeEraPow * (isFoeStoryPlayer ? 1.55 : 1.25) && (!isFoeStoryPlayer || c.era >= foe.era);
-              var smallAnnex = !isFoeStoryPlayer && foe.tiles <= 18 && myEraPow >= foeEraPow * 1.15;
+              var capTaken = atWar && capD2 <= 49 && myEraPow >= foeEraPow * (isFoeStoryPlayer ? 1.50 : 1.18) && (!isFoeStoryPlayer || c.era >= foe.era);
+              var smallAnnex = !isFoeStoryPlayer && foe.tiles <= 24 && myEraPow >= foeEraPow * 1.10;
               if (smallAnnex || capTaken) {
                 absorbCiv(c, foe);
               }
