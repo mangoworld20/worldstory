@@ -332,6 +332,9 @@
   <button class="cmd-btn" id="cmdTech" data-cost="35"><span>🔬 연구</span><span class="cost">⚡35</span></button>
   <button class="cmd-btn" id="cmdPeace" data-cost="20"><span>🕊️ 화친</span><span class="cost">⚡20</span></button>
   <button class="cmd-btn" id="cmdBirth" data-cost="20" style="border-color:rgba(74,222,128,0.55);color:#BBF7D0;"><span>👶 고출산</span><span class="cost">⚡20</span></button>
+  <button class="cmd-btn" id="cmdThaad" data-cost="30" style="border-color:rgba(56,189,248,0.55);color:#BAE6FD;"><span>🛡️ 사드</span><span class="cost">⚡30</span></button>
+  <button class="cmd-btn" id="cmdSat" data-cost="20" style="border-color:rgba(167,139,250,0.55);color:#DDD6FE;"><span>🛰️ 정찰위성</span><span class="cost">⚡20</span></button>
+  <button class="cmd-btn" id="cmdDrone" data-cost="25" style="border-color:rgba(250,204,21,0.55);color:#FEF08A;"><span>🤖 드론전</span><span class="cost">⚡25</span></button>
   <button class="cmd-btn" id="cmdNuke" data-cost="40" style="border-color:rgba(248,113,113,0.55);color:#FECACA;"><span>☢️ 핵 발사</span><span class="cost">∞ · ⚡40</span></button>
   <button class="cmd-btn" id="cmdSurrender" data-cost="0" style="border-color:rgba(148,163,184,0.45);color:#CBD5E1;"><span>🏳️ 항복</span><span class="cost">전체 흡수</span></button>
 </div>
@@ -681,9 +684,9 @@
 
   var year = -10000, globalEra = 0, speed = 1, paused = false, worldMode = "earth";
   var STORY_DIFFS = {
-    easy:   { label: "쉬움",   goal: 100, startCP: 22, cpMult: 0.72, startPop: 55, rivalMult: 1.55, invadeChance: 0.0005, desc: "적군 1.55× · 가끔 침공 · 시작 ⚡22" },
-    normal: { label: "보통",   goal: 100, startCP: 12, cpMult: 0.50, startPop: 36, rivalMult: 2.15, invadeChance: 0.0036, desc: "적군 2.15× · 활발한 AI 침공 · 시작 ⚡12" },
-    hard:   { label: "어려움", goal: 100, startCP: 5,  cpMult: 0.34, startPop: 22, rivalMult: 2.85, invadeChance: 0.0085, desc: "적군 2.85× · 극악 AI 총공세 · 시작 ⚡5" }
+    easy:   { label: "쉬움",   goal: 100, startCP: 45, cpMult: 1.50, startPop: 60, rivalMult: 0.72, invadeChance: 0,      desc: "AI 선공·핵 없음 · 적군 0.72× · 시작 ⚡45" },
+    normal: { label: "보통",   goal: 100, startCP: 16, cpMult: 0.70, startPop: 36, rivalMult: 1.55, invadeChance: 0.0028, desc: "적군 1.55× · 사드 요격 가능 · 시작 ⚡16" },
+    hard:   { label: "어려움", goal: 100, startCP: 8,  cpMult: 0.48, startPop: 22, rivalMult: 2.25, invadeChance: 0.0072, desc: "적군 2.25× · 극악 AI 총공세 · 시작 ⚡8" }
   };
   var STORY_POOL = [
     { lon: 127, lat: 37,  name: "고조선",     color: "#38BDF8", trait: "균형형 · 한반도 거점" },
@@ -1258,6 +1261,12 @@
       }
       var needsNuke = (bEl.id === "cmdNuke" && (!mc || mc.era < 5));
       if (bEl.id === "cmdBirth") bEl.style.display = noDoomMode ? "" : "none";
+      if (bEl.id === "cmdThaad" && mc) {
+        bEl.disabled = (!mc.alive || mc.hasThaad || storyCP < cost);
+        var tcSpan = bEl.querySelector(".cost");
+        if (tcSpan) tcSpan.textContent = mc.hasThaad ? "가동 중" : ("⚡" + cost);
+        continue;
+      }
       bEl.disabled = (!mc || !mc.alive || (bEl.id !== "cmdSurrender" && storyCP < cost) || needsNuke);
     }
     if (!storyEnded && mc) {
@@ -1373,6 +1382,13 @@
     if (!c || c.era < 5) return "";
     var g = GDP_2027[c.name];
     return g ? (" · 💰 GDP $" + g.toFixed(2) + "조") : "";
+  }
+  // Tech-scaled THAAD / missile defense intercept chance (WIPO GII 2026 + optional THAAD deployment!)
+  function getThaadInterceptChance(c) {
+    if (!c || c.era < 5) return 0;
+    var gii = ((typeof GII_2026 !== "undefined" && GII_2026[c.name]) ? GII_2026[c.name] : 24) + (c.techBonus || 0);
+    var base = Math.min(0.68, Math.max(0.04, (gii / 66.6) * 0.62));
+    return Math.min(0.88, base + (c.hasThaad ? 0.26 : 0));
   }
   function getNukeCpCost(c) {
     if (!c) return 40;
@@ -1989,6 +2005,8 @@
       for (var m = 0; m < 5; m++) spawnUnit(mc.capX, mc.capY, mc.id, true, mc.race !== "human" ? mc.race : "normal");
       showToast("🔥 " + mc.name + " 총동원령! 국력 1.75× · 인구 +80 · 정예 5명!");
     } else if (kind === "tech") {
+      mc.techBonus = Math.min(40, (mc.techBonus || 0) + 3);
+      var newInt = Math.round(getThaadInterceptChance(mc) * 100);
       if (mc.era < ERAS.length - 1) {
         mc.tech += Math.max(25, (ERAS[mc.era + 1].techReq - ERAS[mc.era].techReq) * 0.55);
         if (mc.tech >= ERAS[mc.era + 1].techReq) {
@@ -1997,16 +2015,16 @@
           updateEraStrip();
           if (mc.era >= 5 && !mc.nukeNotified) {
             mc.nukeNotified = true;
-            showToast("☢️ " + mc.name + ", 핵개발이 완료되었습니다! (하단 핵 발사 활성)");
+            showToast("☢️ " + mc.name + ", 핵개발 완료! · 사드 요격률 " + newInt + "%");
           } else {
-            showToast("🔬 " + mc.name + ", " + ERAS[mc.era].icon + ERAS[mc.era].name + " 도약!");
+            showToast("🔬 " + mc.name + ", " + ERAS[mc.era].icon + ERAS[mc.era].name + " 도약! (요격률 " + newInt + "%)");
           }
         } else {
-          showToast("🔬 " + mc.name + " 집중 연구! 기술 크게 상승!");
+          showToast("🔬 " + mc.name + " 집중 연구! 기술 +3 (요격률 " + newInt + "%)");
         }
       } else {
         mc.iqMult = Math.max(mc.iqMult || 1, 1.5); mc.iqTimer = Math.max(mc.iqTimer || 0, 90);
-        showToast("🔬 최첨단 국방 기술 완성! 전투력 강화!");
+        showToast("🔬 기술 레벨 +3! 사드 요격률 " + newInt + "% · 전투력 강화!");
       }
     } else if (kind === "nuke") {
       if (mc.era < 5) { showToast("⚠️ 현대시대(핵개발 완료)부터 쏠 수 있어요!"); return; }
@@ -2031,6 +2049,27 @@
       mc.birthBoost = 60;
       mc.pop = Math.round((mc.pop || 20) * 1.04);
       showToast("👶 " + mc.name + " 고출산 장려 정책 시행! 60턴 동안 인구 성장 2.4×!");
+    } else if (kind === "thaad") {
+      if (mc.hasThaad) { showToast("🛡️ 이미 사드 방공망이 가동 중이에요!"); return; }
+      mc.hasThaad = true;
+      var pctT = Math.round(getThaadInterceptChance(mc) * 100);
+      showToast("🛡️ " + mc.name + " 사드(THAAD) 방공망 배치! 미사일·핵 요격률 " + pctT + "%!");
+    } else if (kind === "sat") {
+      mc.satTimer = 60;
+      showToast("🛰️ " + mc.name + " 정찰위성 가동! 60턴간 전투력·정밀도 +25%!");
+    } else if (kind === "drone") {
+      var hitsD = 0;
+      for (var dKey in mc.warWith) {
+        var dFoe = getCivById(Number(dKey));
+        if (dFoe && dFoe.alive) {
+          dFoe.brokenTimer = Math.max(dFoe.brokenTimer || 0, 28);
+          dFoe.pop = Math.max(1, dFoe.pop - Math.max(1, dFoe.pop * 0.002));
+          effects.push({ type: "ring", x: dFoe.capX, y: dFoe.capY, color: "#FACC15", rad: 10, life: 0.75 });
+          hitsD++;
+        }
+      }
+      if (!hitsD) { storyCP += cost; showToast("⚠️ 교전 중인 적이 없어요! (⚡반환)"); return; }
+      showToast("🤖 " + mc.name + " 정밀 드론전! 교전국 " + hitsD + "곳 방어선 무력화 (낙진 없음)!");
     } else if (kind === "peace") {
       mc.warWith = {};
       for (var ci = 0; ci < civs.length; ci++) delete civs[ci].warWith[mc.id];
@@ -2890,6 +2929,7 @@
         continue;
       }
       if ((c.brokenTimer || 0) > 0) c.brokenTimer--;
+      if ((c.satTimer || 0) > 0) c.satTimer--;
       if (c.iqTimer > 0) { c.iqTimer--; if (c.iqTimer <= 0) c.iqMult = 1; }
       if ((c.radTimer || 0) > 0) {
         c.radTimer--;
@@ -3064,12 +3104,12 @@
         if (mwKeys.length) {
           var mwFoe = getCivById(Number(mwKeys[Math.floor(Math.random() * mwKeys.length)]));
           if (mwFoe && mwFoe.alive) {
-            var intercepted = (mwFoe.era >= 5 && Math.random() < 0.35);
+            var intercepted = (mwFoe.era >= 5 && Math.random() < getThaadInterceptChance(mwFoe));
             effects.push({ type: "missile", x: c.capX, y: c.capY, tx: mwFoe.capX, ty: mwFoe.capY, intercepted: intercepted, life: 1.0, color: "#FB923C" });
             if (intercepted) {
               var ix = (c.capX + mwFoe.capX) * 0.5, iy = (c.capY + mwFoe.capY) * 0.5;
               effects.push({ type: "ring", x: ix, y: iy, color: "#38BDF8", rad: 9, life: 0.75 });
-              showToast("🛡️ " + mwFoe.name + ", " + c.name + " 미사일 공중 요격!");
+              showToast("🛡️ " + mwFoe.name + " 사드, " + c.name + " 미사일 공중 요격! (" + Math.round(getThaadInterceptChance(mwFoe) * 100) + "%)");
             } else {
               mwFoe.pop = Math.max(1, mwFoe.pop - (modernRealPopMode ? (mwFoe.pop * 0.003) : (10 + mwFoe.pop * 0.035)));
               destroyInRadius(mwFoe.capX, mwFoe.capY, 2, false);
@@ -3079,14 +3119,22 @@
           }
         }
       }
-      // Modern Age nations at war can rarely launch a nuclear strike!
+      // Modern Age nations at war can rarely launch a nuclear strike! (Never nuke player on Easy; tech-scaled THAAD intercept!)
       if (c.era >= 5 && activeWars > 0 && Math.random() < 0.0005) {
         for (var wk in c.warWith) {
           var nf = getCivById(Number(wk));
           if (nf && nf.alive) {
+            if (worldMode === "story" && storyDiff === "easy" && nf.id === storyCivId) continue;
             var txN = nf.capX + Math.round((Math.random() - 0.5) * 18);
             var tyN = nf.capY + Math.round((Math.random() - 0.5) * 18);
-            if (inBounds(txN, tyN)) triggerNuke(txN, tyN, c.name + " → " + nf.name);
+            if (inBounds(txN, tyN)) {
+              if (Math.random() < getThaadInterceptChance(nf)) {
+                effects.push({ type: "ring", x: (c.capX + nf.capX) * 0.5, y: (c.capY + nf.capY) * 0.5, color: "#38BDF8", rad: 14, life: 0.9 });
+                showToast("🛡️ " + nf.name + " 사드(THAAD), " + c.name + " 핵탄두 공중 요격 성공! (" + Math.round(getThaadInterceptChance(nf) * 100) + "%)");
+              } else {
+                triggerNuke(txN, tyN, c.name + " → " + nf.name);
+              }
+            }
             break;
           }
         }
@@ -3193,10 +3241,14 @@
             var sRivalMult = (worldMode === "story" && !modernRealPopMode) ? ((STORY_DIFFS[storyDiff] || STORY_DIFFS.normal).rivalMult || 1) : 1;
             var myBroken = (c.brokenTimer || 0) > 0 ? 0.55 : 1.0;
             var foeBroken = (foe.brokenTimer || 0) > 0 ? 0.55 : 1.0;
-            var myEraPow = ERA_POW[c.era] * cRace.pow * getTechTierMult(c) * getGfpMult(c) * myBroken * getWarPopPenalty(c) * myIqPow * myWarPop * (atWar ? 1.35 : 1) * ((worldMode === "story" && c.id !== storyCivId) ? sRivalMult : 1);
-            var foeEraPow = ERA_POW[foe.era] * fRace.pow * getTechTierMult(foe) * getGfpMult(foe) * foeBroken * foeIqPow * foeWarPop * ((worldMode === "story" && foe.id !== storyCivId) ? sRivalMult : 1);
+            var mySat = (c.satTimer || 0) > 0 ? 1.25 : 1.0;
+            var foeSat = (foe.satTimer || 0) > 0 ? 1.25 : 1.0;
+            var myEraPow = ERA_POW[c.era] * cRace.pow * getTechTierMult(c) * getGfpMult(c) * myBroken * mySat * getWarPopPenalty(c) * myIqPow * myWarPop * (atWar ? 1.35 : 1) * ((worldMode === "story" && c.id !== storyCivId) ? sRivalMult : 1);
+            var foeEraPow = ERA_POW[foe.era] * fRace.pow * getTechTierMult(foe) * getGfpMult(foe) * foeBroken * foeSat * foeIqPow * foeWarPop * ((worldMode === "story" && foe.id !== storyCivId) ? sRivalMult : 1);
+            // ONLY attack / take territory from nations you actually declared war on!
+            if (!atWar) continue;
             var isDominant = myEraPow >= foeEraPow * 1.55;
-            if (Math.random() < (atWar ? (foeBroken < 1 ? 0.78 : (isDominant ? 0.68 : 0.45)) : 0.10) && myEraPow * (0.82 + Math.random() * 0.36) > foeEraPow * (0.82 + Math.random() * 0.36)) {
+            if (Math.random() < (foeBroken < 1 ? 0.78 : (isDominant ? 0.68 : 0.45)) && myEraPow * (0.82 + Math.random() * 0.36) > foeEraPow * (0.82 + Math.random() * 0.36)) {
               // Fast, clearly visible frontline movement during active wars!
               var wr = foeBroken < 1 ? 4 : (isDominant ? 3 : 2);
               for (var wy = -wr; wy <= wr; wy++) for (var wx = -wr; wx <= wr; wx++) {
@@ -5235,6 +5287,9 @@
   document.getElementById("cmdTech").addEventListener("click", function () { runStoryCmd("tech", 35); });
   document.getElementById("cmdPeace").addEventListener("click", function () { runStoryCmd("peace", 20); });
   document.getElementById("cmdBirth").addEventListener("click", function () { runStoryCmd("birth", 20); });
+  document.getElementById("cmdThaad").addEventListener("click", function () { runStoryCmd("thaad", 30, true); });
+  document.getElementById("cmdSat").addEventListener("click", function () { runStoryCmd("sat", 20, true); });
+  document.getElementById("cmdDrone").addEventListener("click", function () { runStoryCmd("drone", 25, true); });
   document.getElementById("cmdNuke").addEventListener("click", function () {
     var mc = getCivById(storyCivId);
     runStoryCmd("nuke", mc ? getNukeCpCost(mc) : 40);
