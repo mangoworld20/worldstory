@@ -304,11 +304,6 @@
   <div class="story-sub"><span id="storyShareTxt">영토 0.0% / 100%</span><span style="margin-left:auto;" id="storyRivalTxt">라이벌 0국</span></div>
   <div class="story-goal"><i id="storyGoalFill"></i></div>
 </div>
-<div id="dinoBar" style="display:none;position:fixed;top:calc(env(safe-area-inset-top) + 74px);left:50%;transform:translateX(-50%);z-index:20;background:rgba(15,23,42,0.92);border:1px solid rgba(34,197,94,0.55);border-radius:999px;padding:5px 12px;align-items:center;gap:8px;white-space:nowrap;backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,0.45);">
-  <span id="dinoClock" style="font-weight:900;font-size:13px;color:#86EFAC;font-variant-numeric:tabular-nums;">⏱️ 60:00</span>
-  <span id="dinoCount" style="font-size:11px;color:#CBD5E1;font-weight:700;">🦖 100종</span>
-  <button id="dinoBoomBtn" type="button" style="border:1px solid #F97316;background:rgba(249,115,22,0.28);color:#FED7AA;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;cursor:pointer;white-space:nowrap;">☄️ 즉시 대멸종</button>
-</div>
 <div class="event-toast" id="toast"></div>
 
 <div class="nation-pop" id="nationPop">
@@ -381,7 +376,6 @@
       <button class="act-btn" id="btnEarthMode" style="padding:13px;">🌍 재시작 (실제 지구)</button>
       <button class="act-btn" id="btnCreativeMode" style="padding:13px;background:rgba(56,189,248,0.24);border-color:#38BDF8;">🌊 크리에이티브</button>
       <button class="act-btn" id="btnModernMode" style="padding:13px;background:rgba(168,85,247,0.24);border-color:#A855F7;color:#E9D5FF;">🌐 현대 모드 (AD 2027 · 전 대륙)</button>
-      <button class="act-btn" id="btnDinoMode" style="padding:13px;background:rgba(34,197,94,0.24);border-color:#22C55E;color:#BBF7D0;">🦖 공룡시대 (판게아 · 100종 · 1시간)</button>
       <button class="act-btn gold" id="btnStoryMode" style="padding:13px;">👑 정복 스토리</button>
     </div>
   </div>
@@ -1698,203 +1692,6 @@
     bDirty = true;
   }
 
-  var dinoMode = false, dinoTimer = 3600, dinoExtinctDone = false;
-  var dinoPortalX = 940, dinoPortalY = 400, dinoVolcanoes = [];
-  // 100 real prehistoric species (land carnivores/herbivores, polar Gondwana Antarctica dinos, pterosaurs, marine reptiles, synapsids/early mammals!)
-  var DINO_SPECIES_100 = [
-    ["티라노사우루스","trex","#15803D",true,"land",1.45],["벨로시랩터","raptor","#D97706",true,"land",0.82],["스피노사우루스","spino","#0F766E",true,"land",1.5],
-    ["알로사우루스","trex","#4D7C0F",true,"land",1.22],["카르노타우루스","trex","#991B1B",true,"land",1.12],["기가노토사우루스","trex","#3F6212",true,"land",1.48],
-    ["바리오닉스","spino","#1D4ED8",true,"land",1.1],["케라토사우루스","trex","#B45309",true,"land",1.05],["딜로포사우루스","raptor","#65A30D",true,"land",0.95],
-    ["데이노니쿠스","raptor","#EA580C",true,"land",0.86],["유타랍토르","raptor","#9A3412",true,"land",0.98],["타르보사우루스","trex","#166534",true,"land",1.38],
-    ["알베르토사우루스","trex","#365314",true,"land",1.2],["다스플레토사우루스","trex","#14532D",true,"land",1.26],["마준가사우루스","trex","#7F1D1D",true,"land",1.08],
-    ["아크로칸토사우루스","spino","#7C2D12",true,"land",1.3],["수코미무스","spino","#0369A1",true,"land",1.24],["크리올로포사우루스","raptor","#38BDF8",true,"polar",1.1],
-    ["메갈로사우루스","trex","#57534E",true,"land",1.14],["토르보사우루스","trex","#44403C",true,"land",1.2],["갈리미무스","raptor","#FBBF24",false,"land",0.92],
-    ["오비랍토르","raptor","#F97316",true,"land",0.74],["테리지노사우루스","brachio","#854D0E",false,"land",1.32],["트로오돈","raptor","#A16207",true,"land",0.72],
-    ["콤프소그나투스","raptor","#84CC16",true,"land",0.58],["헤레라사우루스","raptor","#B91C1C",true,"land",0.85],["코엘로피시스","raptor","#CA8A04",true,"land",0.78],
-    ["카르카로돈토사우루스","trex","#713F12",true,"land",1.42],["옥살라이아","spino","#0E7490",true,"land",1.35],["아벨리사우루스","trex","#7C3AED",true,"land",1.08],
-    ["브라키오사우루스","brachio","#65A30D",false,"land",1.6],["디플로도쿠스","brachio","#4D7C0F",false,"land",1.55],["아파토사우루스","brachio","#3F6212",false,"land",1.5],
-    ["아르헨티노사우루스","brachio","#854D0E",false,"land",1.72],["파타고티탄","brachio","#A16207",false,"land",1.68],["드레드노투스","brachio","#57534E",false,"land",1.65],
-    ["카마라사우루스","brachio","#6B7280",false,"land",1.42],["마멘키사우루스","brachio","#4B5563",false,"land",1.55],["기라파티탄","brachio","#84CC16",false,"land",1.58],
-    ["플라테오사우루스","brachio","#D97706",false,"land",1.05],["글라시알리사우루스","brachio","#7DD3FC",false,"polar",1.12],["트리케라톱스","tricera","#0EA5E9",false,"land",1.25],
-    ["스티라코사우루스","tricera","#DC2626",false,"land",1.12],["파키리노사우루스","tricera","#6366F1",false,"land",1.14],["프로토케라톱스","tricera","#F59E0B",false,"land",0.8],
-    ["토로사우루스","tricera","#0284C7",false,"land",1.22],["센트로사우루스","tricera","#2563EB",false,"land",1.08],["카스모사우루스","tricera","#4F46E5",false,"land",1.1],
-    ["스테고사우루스","stego","#16A34A",false,"land",1.22],["켄트로사우루스","stego","#15803D",false,"land",0.98],["후양고사우루스","stego","#059669",false,"land",0.95],
-    ["다켄트루루스","stego","#047857",false,"land",1.05],["미라가이아","stego","#10B981",false,"land",1.08],["안킬로사우루스","ankylo","#78716C",false,"land",1.2],
-    ["에우오플로케팔루스","ankylo","#A8A29E",false,"land",1.1],["노도사우루스","ankylo","#57534E",false,"land",1.05],["사우로펠타","ankylo","#6B7280",false,"land",1.08],
-    ["에드몬토니아","ankylo","#71717A",false,"land",1.08],["민미","ankylo","#9CA3AF",false,"land",0.82],["파라사우롤로푸스","para","#0D9488",false,"land",1.18],
-    ["이구아노돈","para","#14B8A6",false,"land",1.16],["마이아사우라","para","#2DD4BF",false,"land",1.1],["코리토사우루스","para","#06B6D4",false,"land",1.14],
-    ["에드몬토사우루스","para","#0891B2",false,"land",1.22],["람베오사우루스","para","#0284C7",false,"land",1.16],["파키케팔로사우루스","tricera","#EA580C",false,"land",0.96],
-    ["스티기몰로크","tricera","#C2410C",false,"land",0.86],["드라코렉스","tricera","#B45309",false,"land",0.84],["레엘리나사우라","para","#BAE6FD",false,"polar",0.74],
-    ["무타부라사우루스","para","#22C55E",false,"polar",1.12],["오우라노사우루스","spino","#EAB308",false,"land",1.15],["히프실로포돈","para","#A3E635",false,"land",0.7],
-    ["프시타코사우루스","tricera","#FDE047",false,"land",0.68],["시노사우롭테릭스","raptor","#FB923C",true,"land",0.64],["미크로랩터","raptor","#1E293B",true,"sky",0.58],
-    ["아르카이옵테릭스","ptera","#A855F7",true,"sky",0.66],["프테라노돈","ptera","#3B82F6",true,"sky",1.1],["케찰코아틀루스","ptera","#1D4ED8",true,"sky",1.48],
-    ["디모르포돈","ptera","#6366F1",true,"sky",0.76],["람포린쿠스","ptera","#4F46E5",true,"sky",0.72],["하체곱테릭스","ptera","#3730A3",true,"sky",1.4],
-    ["타페자라","ptera","#EC4899",false,"sky",0.86],["투판닥틸루스","ptera","#DB2777",false,"sky",0.92],["프테로닥틸루스","ptera","#60A5FA",true,"sky",0.7],
-    ["모사사우루스","mosa","#0E7490",true,"sea",1.5],["플레시오사우루스","mosa","#0284C7",true,"sea",1.32],["엘라스모사우루스","mosa","#0369A1",true,"sea",1.42],
-    ["크로노사우루스","mosa","#155E75",true,"sea",1.46],["리오플레우로돈","mosa","#1E3A8A",true,"sea",1.38],["이크티오사우루스","mosa","#38BDF8",true,"sea",1.0],
-    ["쇼니사우루스","mosa","#0EA5E9",true,"sea",1.44],["아르켈론","ankylo","#047857",false,"sea",1.1],["디메트로돈","spino","#B91C1C",true,"land",0.95],
-    ["에다포사우루스","spino","#16A34A",false,"land",0.9],["모스콥스","ankylo","#92400E",false,"land",0.92],["리스트로사우루스","ankylo","#D97706",false,"polar",0.76],
-    ["고르고놉스","wolf","#7F1D1D",true,"land",0.95],["모르가누코돈","sheep","#CBD5E1",false,"land",0.5],["디프로토돈","cow","#A16207",false,"land",1.0],
-    ["포스트수쿠스","spino","#365314",true,"land",1.05]
-  ];
-  function buildPangaeaTerrain() {
-    dinoVolcanoes = [];
-    var tData = tImg.data;
-    // Paleogeography based on MULLER2019 / Merdith et al. 2021 / PaleoMAP 200 Ma:
-    // Pole-to-pole C-shaped supercontinent (Laurasia north + Gondwana/Antarctica south),
-    // Tethys Ocean wedge cutting in from the east, Panthalassa Ocean around the rest!
-    for (var y = 0; y < GH; y++) {
-      var lat = 90 - (y / GH) * 180;
-      for (var x = 0; x < GW; x++) {
-        var lon = (x / GW) * 360 - 180;
-        var k = y * GW + x;
-        owner[k] = -1; fireTile[k] = 0;
-        var warp = fbm2(lon * 0.055 + 19.3, lat * 0.055 - 19.3) * 11.5;
-        var laurasia = ellipseScore(lon, lat, -18, 34, 86, 36, warp * 0.7);
-        var asiaE = ellipseScore(lon, lat, 46, 38, 48, 22, warp * 0.65);
-        var gondwana = ellipseScore(lon, lat, -10, -28, 72, 34, warp * 0.72);
-        var antarctica = ellipseScore(lon, lat, 8, -68, 62, 18, warp * 0.55); // Real Gondwana South Pole landmass!
-        var indiaAus = ellipseScore(lon, lat, 42, -40, 34, 20, warp * 0.6);
-        var spine = ellipseScore(lon, lat, -46, 4, 26, 28, warp * 0.65);
-        var tethys = ellipseScore(lon, lat, 54, 4, 62, 21, warp * 0.5); // Tethys wedge opening eastward!
-        var rawLand = Math.max(laurasia, asiaE * 0.92, gondwana, antarctica, indiaAus * 0.9, spine);
-        var isLand = (rawLand > 0.28) && !(tethys > 0.42 && lon > 2);
-        if (!isLand) {
-          var shallow = (rawLand > 0.16 && !(tethys > 0.65));
-          setTerrainPixel(k, shallow ? T_WATER : T_DEEP);
-          continue;
-        }
-        // Central Pangaean Mountain Range (Appalachian-Hercynian seam)
-        var mtn = ellipseScore(lon, lat, -24, 6, 36, 5.5, warp * 0.35);
-        if (mtn > 0.52) { setTerrainPixel(k, T_MTN); continue; }
-        // Far north / Gondwana Antarctica (Mesozoic warm-cool temperate forests — NOT thick modern ice cap!)
-        if (lat < -64 + warp * 0.35 || lat > 68 + warp * 0.35) {
-          setTerrainPixel(k, ((fbm2(lon * 0.12 + 4.1, lat * 0.12 - 4.1) > 0.38) ? T_SNOW : T_FOREST));
-          continue;
-        }
-        // Harsh continental Central Pangaea Desert (deep dry interior far from Panthalassa/Tethys moisture)
-        var interior = ellipseScore(lon, lat, -12, 14, 42, 22, warp * 0.55);
-        var southDes = ellipseScore(lon, lat, -16, -24, 34, 15, warp * 0.5);
-        if ((interior > 0.48 || southDes > 0.55) && tethys < 0.28) {
-          setTerrainPixel(k, (interior > 0.72 ? T_DESERT : T_SAND));
-          continue;
-        }
-        // Equatorial & Tethys coast humid fern jungles
-        var tethysCoast = Math.abs(tethys - 0.38);
-        if (Math.abs(lat) < 22 && (tethysCoast < 0.24 || rawLand < 0.46)) {
-          setTerrainPixel(k, T_JUNGLE);
-          continue;
-        }
-        var moisture = fbm2(lon * 0.085 + 7.7, lat * 0.085 - 7.7);
-        setTerrainPixel(k, moisture > 0.06 ? T_FOREST : T_GRASS);
-      }
-    }
-    // 5 active volcanic calderas across Pangaea (Central Atlantic Magmatic Province + rift zones)
-    var vSpots = [[-28, 12], [-16, 2], [-42, -16], [28, 32], [12, -58]];
-    for (var vi = 0; vi < vSpots.length; vi++) {
-      var vp = lonLatToTile(vSpots[vi][0], vSpots[vi][1]);
-      dinoVolcanoes.push({ x: vp.x, y: vp.y });
-      for (var dy = -5; dy <= 5; dy++) for (var dx = -5; dx <= 5; dx++) {
-        var d2 = dx * dx + dy * dy;
-        if (inBounds(vp.x + dx, vp.y + dy) && d2 <= 25) {
-          setTerrainPixel((vp.y + dy) * GW + (vp.x + dx), d2 <= 5 ? T_LAVA : (d2 <= 14 ? T_ASH : T_MTN));
-        }
-      }
-    }
-    applyReliefShading();
-    tDirty = true; dMinX = 0; dMinY = 0; dMaxX = GW - 1; dMaxY = GH - 1;
-    bDirty = true;
-    totalLandTiles = countTotalLand();
-  }
-  function triggerChicxulub() {
-    if (dinoExtinctDone) return;
-    dinoExtinctDone = true;
-    dinoTimer = 0;
-    shakeT = 3.8; shakeMag = 16;
-    // Giant Chicxulub asteroid impact + chained meteors + global volcanic eruptions + mega earthquakes!
-    var cx0 = Math.round(GW * 0.43), cy0 = Math.round(GH * 0.42);
-    effects.push({ type: "ring", x: cx0, y: cy0, color: "#F97316", rad: 95, life: 2.2 });
-    effects.push({ type: "ring", x: cx0, y: cy0, color: "#FEF08A", rad: 58, life: 1.8 });
-    for (var dy = -26; dy <= 26; dy++) for (var dx = -26; dx <= 26; dx++) {
-      var d2 = dx * dx + dy * dy;
-      if (inBounds(cx0 + dx, cy0 + dy) && d2 <= 676) {
-        setTerrainPixel((cy0 + dy) * GW + (cx0 + dx), d2 <= 120 ? T_LAVA : T_ASH);
-      }
-    }
-    for (var m = 0; m < 10; m++) {
-      var mx = Math.round(GW * (0.25 + Math.random() * 0.5)), my = Math.round(GH * (0.18 + Math.random() * 0.68));
-      effects.push({ type: "ring", x: mx, y: my, color: "#EF4444", rad: 34, life: 1.6 });
-      for (var dy2 = -8; dy2 <= 8; dy2++) for (var dx2 = -8; dx2 <= 8; dx2++) {
-        if (inBounds(mx + dx2, my + dy2) && dx2 * dx2 + dy2 * dy2 <= 64) {
-          setTerrainPixel((my + dy2) * GW + (mx + dx2), dx2 * dx2 + dy2 * dy2 <= 16 ? T_LAVA : T_ASH);
-          fireTile[(my + dy2) * GW + (mx + dx2)] = 1.0;
-        }
-      }
-    }
-    for (var vi = 0; vi < dinoVolcanoes.length; vi++) {
-      var v = dinoVolcanoes[vi];
-      effects.push({ type: "ring", x: v.x, y: v.y, color: "#FB923C", rad: 48, life: 2.0 });
-      for (var dy3 = -12; dy3 <= 12; dy3++) for (var dx3 = -12; dx3 <= 12; dx3++) {
-        if (inBounds(v.x + dx3, v.y + dy3) && dx3 * dx3 + dy3 * dy3 <= 144) {
-          setTerrainPixel((v.y + dy3) * GW + (v.x + dx3), dx3 * dx3 + dy3 * dy3 <= 36 ? T_LAVA : T_ASH);
-          fireTile[(v.y + dy3) * GW + (v.x + dx3)] = 1.0;
-        }
-      }
-    }
-    for (var ai = animals.length - 1; ai >= 0; ai--) {
-      if (Math.random() < 0.85) animals.splice(ai, 1);
-    }
-    tDirty = true; dMinX = 0; dMinY = 0; dMaxX = GW - 1; dMaxY = GH - 1;
-    updateDinoHud();
-    showToast("☄️ 대멸종 발생! 칙술루브 운석 충돌 · 대지진 · 화산 대폭발!");
-  }
-  function updateDinoHud() {
-    var bar = document.getElementById("dinoBar");
-    if (!bar) return;
-    if (!dinoMode) { bar.style.display = "none"; return; }
-    bar.style.display = "flex";
-    var sec = Math.max(0, Math.ceil(dinoTimer));
-    var mm = String(Math.floor(sec / 60)).padStart(2, "0");
-    var ss = String(sec % 60).padStart(2, "0");
-    var clk = document.getElementById("dinoClock");
-    if (clk) {
-      clk.textContent = dinoExtinctDone ? "☄️ 대멸종!" : ("⏱️ " + mm + ":" + ss);
-      clk.style.color = (dinoExtinctDone || sec <= 60) ? "#F87171" : "#86EFAC";
-    }
-    var sp = {};
-    for (var i = 0; i < animals.length; i++) sp[animals[i].species || animals[i].kind] = 1;
-    var cnt = document.getElementById("dinoCount");
-    if (cnt) cnt.textContent = "🦖 " + Object.keys(sp).length + "종 · " + animals.length + "마리";
-  }
-  function startDinoMode() {
-    resetWorld("earth");
-    dinoMode = true; dinoTimer = 3600; dinoExtinctDone = false;
-    worldMode = "earth"; noDoomMode = true;
-    civs = []; units = []; animals = []; cities = []; movers = []; effects = [];
-    buildPangaeaTerrain();
-    // Spawn all 100 real prehistoric species (x2 = 200 creatures across Pangaea, polar Antarctica, sky & sea! No scientist.)
-    for (var si = 0; si < DINO_SPECIES_100.length; si++) {
-      var s = DINO_SPECIES_100[si];
-      var hab = s[4];
-      for (var cp = 0; cp < 2; cp++) {
-        var placed = false;
-        for (var tries = 0; tries < 90; tries++) {
-          var rx = Math.floor(Math.random() * GW);
-          var ry = hab === "polar" ? Math.floor(GH * (0.76 + Math.random() * 0.16)) : Math.floor(GH * (0.14 + Math.random() * 0.72));
-          var t = terrain[idx(rx, ry)];
-          var ok = (hab === "sky") || (hab === "sea" ? (t === T_DEEP || t === T_WATER) : isWalkable(t));
-          if (ok) {
-            animals.push({ kind: s[1], species: s[0], tint: s[2], pred: s[3], hab: hab, scale: s[5], x: rx + 0.5, y: ry + 0.5, vx: (Math.random() < 0.5 ? -1 : 1), vy: 0, hp: s[3] ? 110 : 75, maxHp: s[3] ? 110 : 75, step: Math.random() * 6, changeT: 0.5 + Math.random() * 2 });
-            placed = true; break;
-          }
-        }
-        if (!placed) animals.push({ kind: s[1], species: s[0], tint: s[2], pred: s[3], hab: hab, scale: s[5], x: GW * 0.45 + (Math.random() - 0.5) * 140, y: GH * 0.5 + (Math.random() - 0.5) * 100, vx: 1, vy: 0, hp: 80, maxHp: 80, step: 0, changeT: 1 });
-      }
-    }
-    camX = GW * 0.48; camY = GH * 0.52; zoom = 1.05;
-    updateEraStrip(); updateHud(); updateStoryHud(); updateDinoHud();
-    showToast("🦖 공룡시대 판게아 시작! 고생물 100종(200마리) 생태계!");
-  }
   var pendingModernArgs = null;
   var modernRealPopMode = false;
   function startModernMode(diffKey, chosenName) {
@@ -2091,8 +1888,6 @@
     storyCivId = -1; storyTargetId = -1; pendingCmd = null; storyEnded = false; storyCP = 0; doomsdayDone = false;
     noDoomMode = (mode === "endless");
     modernRealPopMode = false;
-    dinoMode = false; dinoExtinctDone = false; dinoTimer = 3600;
-    var dbR = document.getElementById("dinoBar"); if (dbR) dbR.style.display = "none";
     if (noDoomMode) { worldMode = "earth"; speed = 1; spIdx = 0; document.getElementById("speedBtn").textContent = "고정"; }
     else { document.getElementById("speedBtn").textContent = speeds[spIdx] + "×"; }
     paused = false; document.getElementById("pauseBtn").textContent = "⏸";
@@ -5183,11 +4978,6 @@
   });
   document.getElementById("btnEarthMode").addEventListener("click", function () { document.getElementById("modeModal").classList.remove("show"); resetWorld("earth"); });
   document.getElementById("btnCreativeMode").addEventListener("click", function () { document.getElementById("modeModal").classList.remove("show"); resetWorld("creative"); });
-  document.getElementById("btnDinoMode").addEventListener("click", function () {
-    document.getElementById("modeModal").classList.remove("show");
-    startDinoMode();
-  });
-  document.getElementById("dinoBoomBtn").addEventListener("click", function () { triggerChicxulub(); });
   document.getElementById("btnModernMode").addEventListener("click", function () {
     initModernPicker();
     document.getElementById("modeModal").classList.remove("show");
@@ -5240,11 +5030,6 @@
   function loop(now) {
     var dt = Math.min(0.08, (now - lastTime) / 1000); lastTime = now;
     if (!paused) {
-      if (dinoMode && !dinoExtinctDone) {
-        dinoTimer = Math.max(0, dinoTimer - dt);
-        updateDinoHud();
-        if (dinoTimer <= 0) triggerChicxulub();
-      }
       var warSlow = hasModernWar() ? 0.18 : (hasActiveWar() ? 0.42 : 1.0);
       stepEntities(dt * Math.min(2.5, speed * warSlow));
       if (worldMode === "story" && !storyEnded) {
